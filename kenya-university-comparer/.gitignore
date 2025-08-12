@@ -3,6 +3,9 @@
 # dependencies
 node_modules/
 
+# Security keys
+.env
+
 # Expo
 .expo/
 dist/
