@@ -1,30 +1,45 @@
-import React, { useEffect, useState } from 'react';
-import { View, FlatList, ActivityIndicator } from 'react-native';
-import { getUniversities } from '../services/firestoreService';
-import UniversityCard from '../components/UniversityCard';
+// import React, { useEffect } from "react";
+// import { View, Text } from "react-native";
+// import { getFirestore, collection, getDocs } from "firebase/firestore";
+// import { app } from "../config/firebaseConfig"; // path from screens → config
+
+// export default function HomeScreen() {
+//   useEffect(() => {
+//     const testFirebase = async () => {
+//       try {
+//         const db = getFirestore(app);
+//         const querySnapshot = await getDocs(collection(db, "testCollection"));
+//         querySnapshot.forEach((doc) => {
+//           console.log(`${doc.id} =>`, doc.data());
+//         });
+//         console.log("✅ Firebase connection successful");
+//       } catch (error) {
+//         console.error("❌ Firebase connection failed:", error);
+//       }
+//     };
+
+//     testFirebase();
+//   }, []);
+
+//   return (
+//     <View style={{ padding: 20 }}>
+//       <Text>Firebase Test Running... Check Console Logs</Text>
+//     </View>
+//   );
+// }
+
+import React, { useEffect } from "react";
+import { View, Text } from "react-native";
+import { testFirebaseConnection } from "../config/firebaseTest";
 
 export default function HomeScreen() {
-  const [universities, setUniversities] = useState([]);
-  const [loading, setLoading] = useState(true);
-
   useEffect(() => {
-    const fetchData = async () => {
-      const data = await getUniversities();
-      setUniversities(data);
-      setLoading(false);
-    };
-    fetchData();
+    testFirebaseConnection();
   }, []);
 
-  if (loading) return <ActivityIndicator size="large" style={{ flex: 1 }} />;
-
   return (
-    <View style={{ flex: 1, padding: 10 }}>
-      <FlatList
-        data={universities}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => <UniversityCard university={item} />}
-      />
+    <View>
+      <Text>Testing Firebase Connection...</Text>
     </View>
   );
 }
