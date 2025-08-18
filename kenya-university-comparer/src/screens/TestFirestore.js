@@ -1,8 +1,9 @@
 // src/screens/TestFirestore.js
 import React, { useEffect, useState } from "react";
-import { View, Text, ScrollView } from "react-native";
+import { View, Text, ScrollView, StyleSheet } from "react-native";
 import { db } from "../config/firebaseConfig"; 
 import { collection, getDocs } from "firebase/firestore";
+import UniversityCard from "../components/UniversirtyCard";
 
 export default function TestFirestore() {
   const [universities, setUniversities] = useState([]);
@@ -15,7 +16,7 @@ export default function TestFirestore() {
         querySnapshot.forEach((doc) => {
           uniList.push({ id: doc.id, ...doc.data() });
         });
-        console.log("Fetched universities:", uniList);
+        // console.log("Fetched universities:", uniList);
         setUniversities(uniList);
       } catch (error) {
         console.error("Error fetching universities:", error);
@@ -26,15 +27,28 @@ export default function TestFirestore() {
   }, []);
 
   return (
-    <ScrollView style={{ padding: 20 }}>
-      <Text style={{ fontSize: 22, fontWeight: "bold" }}>Universities</Text>
+    <ScrollView style={styles.container}>
+      <Text style={styles.header}>Universities</Text>
       {universities.map((uni) => (
-        <View key={uni.id} style={{ marginVertical: 10 }}>
-          <Text style={{ fontSize: 18 }}>{uni.name}</Text>
-          <Text>{uni.location}</Text>
-          <Text>Rating: {uni.rating}</Text>
-        </View>
+        <UniversityCard
+         key={uni.id}
+          name={uni.name}
+          location={uni.location}
+          rating={uni.rating}
+        />
       ))}
     </ScrollView>
   );
 }
+
+const styles = StyleSheet.create({
+  container: {
+    padding: 20,
+    backgroundColor: "#f9f9f9",
+  },
+  header: {
+    fontSize: 22,
+    fontWeight: "bold",
+    marginBottom: 12,
+  },
+});

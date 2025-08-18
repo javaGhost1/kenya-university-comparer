@@ -30,19 +30,13 @@
 // export default registerRootComponent(App);
 
 import React from "react";
-import TestFirestore from "../../src/screens/TestFirestore"; // ✅ import the component
-
+// import TestFirestore from "../../src/screens/TestFirestore"; // ✅ import the component
+import HomeScreen from "../../src/screens/HomeScreen"
 export default function Index() {
-  return <TestFirestore />;
+  return < HomeScreen />;
+  // return <TestFirestore />;
 }
 
-
-// import React from "react";
-// import HomeScreen from "../../src/screens/HomeScreen";
-
-// export default function Index() {
-//   return <HomeScreen />;
-// }
 
 
 
