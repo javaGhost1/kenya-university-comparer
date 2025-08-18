@@ -28,8 +28,8 @@ export default function HomeScreen() {
   const applyFilter = (filter) => {
     setActiveFilter(filter);
     let data = universities;
-    if (filter === "Public") data = universities.filter((u) => u.type === "Public");
-    if (filter === "Private") data = universities.filter((u) => u.type === "Private");
+    if (filter === "Public") data = universities.filter((u) => u.isPublic === true);
+    if (filter === "Private") data = universities.filter((u) => u.isPublic === false);
     if (filter === "Top Rated") data = universities.filter((u) => u.rating >= 4.5);
     setFiltered(data);
   };
@@ -67,7 +67,10 @@ export default function HomeScreen() {
     {/* University cards */}
      {filtered.map((uni) => (
         <View key={uni.id} style={[styles.card, Platform.OS === "web" && styles.webShadow]}>
+         
           <Text style={styles.name}>{uni.name}</Text>
+          <Text style={styles.location}>{uni.isPublic ? "(Public)" : "(Private)"}</Text>
+
           <Text style={styles.location}>{uni.location}</Text>
           <Text style={styles.rating}>⭐ {uni.rating}</Text>
         </View>

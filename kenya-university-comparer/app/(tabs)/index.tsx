@@ -1,42 +1,15 @@
-// import React from 'react';
-// import { registerRootComponent } from 'expo';
-// import { NavigationContainer } from '@react-navigation/native';
-// import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { View, Text } from "react-native";
+import HomeScreen from "../../src/screens/HomeScreen";
 
-// import HomeScreen from './src/screens/HomeScreen';
-// import UniversityDetailScreen from './src/screens/UniversityDetailScreen';
-// import CompareScreen from './src/screens/CompareScreen';
 
-// export type RootStackParamList = {
-//   Home: undefined;
-//   UniversityDetail: { universityId: string };
-//   Compare: undefined;
-// };
+export default function HomeTab() {
+  // return (
+  //   // <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+  //   //   <Text>Home Tab</Text>
+  //   // </View>
 
-// const Stack = createNativeStackNavigator<RootStackParamList>();
 
-// function App() {
-//   return (
-//     <NavigationContainer>
-//       <Stack.Navigator initialRouteName="Home">
-//         <Stack.Screen name="Home" component={HomeScreen} />
-//         <Stack.Screen name="UniversityDetail" component={UniversityDetailScreen} />
-//         <Stack.Screen name="Compare" component={CompareScreen} />
-//       </Stack.Navigator>
-//     </NavigationContainer>
-//   );
-// }
+  // );
+  return <HomeScreen />;
 
-// export default registerRootComponent(App);
-
-import React from "react";
-// import TestFirestore from "../../src/screens/TestFirestore"; // ✅ import the component
-import HomeScreen from "../../src/screens/HomeScreen"
-export default function Index() {
-  return < HomeScreen />;
-  // return <TestFirestore />;
 }
-
-
-
-
