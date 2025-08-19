@@ -1,119 +1,121 @@
-import React, { useState, useEffect } from "react";
-import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Platform } from "react-native";
-import{db} from "../config/firebaseConfig"
-import {collection, getDocs} from "firebase/firestore"
+import { View, Text, TextInput, StyleSheet, Image, ScrollView } from "react-native";
+import { colors } from "../theme/colors";
 
 export default function HomeScreen() {
-  const [universities, setUniversities] = useState([]);
-  const [filtered, setFiltered] = useState([]);
-  const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] = useState("All");
-
-  useEffect(() => {
-    const fetchData = async () => {
-      const querySnapshot = await getDocs(collection(db, "universities"));
-      const uniList = [];
-      querySnapshot.forEach((doc) => {
-        uniList.push({id: doc.id, ...doc.data()});
-      });
-      setUniversities(uniList);
-      setFiltered(uniList);
-    };
-    fetchData();
-    
-  }, []);
-
-  const filters = ["All", "Public", "Private", "Top Rated"];
-
-  const applyFilter = (filter) => {
-    setActiveFilter(filter);
-    let data = universities;
-    if (filter === "Public") data = universities.filter((u) => u.isPublic === true);
-    if (filter === "Private") data = universities.filter((u) => u.isPublic === false);
-    if (filter === "Top Rated") data = universities.filter((u) => u.rating >= 4.5);
-    setFiltered(data);
-  };
-
-  const handleSearch = (text) => {
-    setSearch(text);
-    const searchFiltered = universities.filter((u) => 
-        u.name.toLowerCase().includes(text.toLowerCase())
-  );
-  setFiltered(searchFiltered);
-  };
-
   return (
-    <ScrollView style={styles.container}>
-      {/* Search Bar */}
-      <TextInput
-        style={styles.searchBar}
-        placeholder="Search universities"
-        value={search}
-        onChangeText={handleSearch}
+    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 50 }}>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.title}>Kenya University Comparer</Text>
+        <Text style={styles.subtitle}>Choose your future, powered by .ke</Text>
+        <TextInput
+          style={styles.search}
+          placeholder="Search for a course"
+          placeholderTextColor={colors.gray}
         />
-        {/* Filter chips */}
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterRow}>
-          {filters.map((f) => (
-            <TouchableOpacity
-              key={f}
-              style={[styles.filterChip, activeFilter === f && styles.activeChip]}
-              onPress={() => applyFilter(f)}
-              >
-                <Text style={[styles.chipText, activeFilter === f && styles.activeChipText]}>{f}</Text>
-              </TouchableOpacity>
-          ))}
-    </ScrollView>
+      </View>
 
-    {/* University cards */}
-     {filtered.map((uni) => (
-        <View key={uni.id} style={[styles.card, Platform.OS === "web" && styles.webShadow]}>
-         
-          <Text style={styles.name}>{uni.name}</Text>
-          <Text style={styles.location}>{uni.isPublic ? "(Public)" : "(Private)"}</Text>
+      {/* Verified Universities */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Verified University Profiles</Text>
+        <View style={styles.cardRow}>
+          <View style={styles.card}>
+            <Image
+              source={{ uri: "https://upload.wikimedia.org/wikipedia/commons/5/58/Universityofnairobi.jpg" }}
+              style={styles.cardImage}
+            />
+            <Text style={styles.cardTitle}>University of Nairobi</Text>
+            <Text style={styles.cardSubtitle}>uoa.ac.ke</Text>
+          </View>
 
-          <Text style={styles.location}>{uni.location}</Text>
-          <Text style={styles.rating}>⭐ {uni.rating}</Text>
+          <View style={styles.card}>
+            <Image
+              source={{ uri: "https://upload.wikimedia.org/wikipedia/commons/e/e7/Kenyatta_University_Entrance.jpg" }}
+              style={styles.cardImage}
+            />
+            <Text style={styles.cardTitle}>Kenyatta University</Text>
+            <Text style={styles.cardSubtitle}>ku.ac.ke</Text>
+          </View>
         </View>
-      ))}
+      </View>
+
+      {/* Comparison Tool Preview */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Side-by-Side Comparison Tool</Text>
+        <View style={styles.cardRow}>
+          <View style={styles.compareCard}>
+            <Text style={styles.cardTitle}>University of Nairobi</Text>
+            <Text style={styles.metric}>Ksh 26,000–28,500 per year</Text>
+            <Text style={styles.cardSubtitle}>Graduation Rate</Text>
+          </View>
+
+          <Text style={styles.vs}>VS</Text>
+
+          <View style={styles.compareCard}>
+            <Text style={styles.cardTitle}>Kenyatta University</Text>
+            <Text style={styles.metric}>Ksh 16,000–25,000 per year</Text>
+            <Text style={styles.cardSubtitle}>Accreditation 60%</Text>
+          </View>
+        </View>
+      </View>
+
+      {/* Course Finder */}
+      <View style={styles.section}>
+        <Text style={styles.sectionTitle}>Course Finder</Text>
+        <TextInput
+          style={styles.search}
+          placeholder="BSc Computer Science"
+          placeholderTextColor={colors.gray}
+        />
+      </View>
     </ScrollView>
   );
 }
 
-
 const styles = StyleSheet.create({
-  container: { padding: 20, backgroundColor: "#f9f9f9" },
-  searchBar: {
-    backgroundColor: "#fff",
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 12,
-    fontSize: 16,
-    borderWidth: 1,
-    borderColor: "#ddd",
-  },
-  filterRow: { flexDirection: "row", marginBottom: 16 },
-  filterChip: {
-    backgroundColor: "#eee",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    marginRight: 8,
-  },
-  activeChip: { backgroundColor: "#007bff" },
-  chipText: { color: "#333", fontSize: 14 },
-  activeChipText: { color: "#fff" },
+  container: { flex: 1, backgroundColor: colors.background },
+ header: {
+    backgroundColor: colors.primary,
+    padding: 20,
+    height: 200, // taller so the curve is visible
+    borderBottomLeftRadius: 40,
+    borderBottomRightRadius: 40,
+    justifyContent: "center",
+    },
+  title: { fontSize: 22, fontWeight: "bold", color: "white", marginBottom: 4 },
+  subtitle: { fontSize: 14, color: "white", marginBottom: 16 },
+search: {
+  backgroundColor: "white",
+  borderRadius: 10,
+  padding: 12,
+  fontSize: 16,
+  elevation: 3, // Android shadow
+  shadowColor: "#000", // iOS shadow
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.1,
+  shadowRadius: 3,
+},
+  section: { marginTop: 20, paddingHorizontal: 16 },
+  sectionTitle: { fontSize: 18, fontWeight: "600", color: colors.text, marginBottom: 12 },
+  cardRow: { flexDirection: "row", justifyContent: "space-between" },
   card: {
-    backgroundColor: "#fff",
-    padding: 16,
-    borderRadius: 10,
-    marginBottom: 12,
-    ...Platform.select({
-      ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4 },
-      android: { elevation: 3 },
-    }),
+    flex: 1,
+    backgroundColor: colors.lightGray,
+    borderRadius: 12,
+    padding: 10,
+    marginRight: 10,
   },
-  webShadow: { boxShadow: "0px 2px 4px rgba(0,0,0,0.1)" },
-  name: { fontSize: 18, fontWeight: "bold" },
-  location: { fontSize: 14, color: "#555", marginVertical: 4 },
-  rating: { fontSize: 14, fontWeight: "600", color: "#333" },
+  compareCard: {
+    flex: 1,
+    backgroundColor: colors.lightGray,
+    borderRadius: 12,
+    padding: 14,
+    marginRight: 10,
+    alignItems: "center",
+  },
+  cardImage: { width: "100%", height: 100, borderRadius: 8, marginBottom: 8 },
+  cardTitle: { fontSize: 14, fontWeight: "600", color: colors.text },
+  cardSubtitle: { fontSize: 12, color: colors.gray },
+  metric: { fontSize: 18, fontWeight: "bold", marginVertical: 6, color: colors.primary },
+  vs: { alignSelf: "center", fontWeight: "bold", fontSize: 16, marginHorizontal: 8 },
 });

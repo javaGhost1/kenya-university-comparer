@@ -1,15 +1,8 @@
-import { View, Text } from "react-native";
-import HomeScreen from "../../src/screens/HomeScreen";
+
+import HomeTab from "../../src/navigation/HomeTab";
 
 
-export default function HomeTab() {
-  // return (
-  //   // <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-  //   //   <Text>Home Tab</Text>
-  //   // </View>
-
-
-  // );
-  return <HomeScreen />;
+export default function App() {
+  return <HomeTab/>;
 
 }
