@@ -219,7 +219,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#f5f5f5" 
   },
   header: {
-    backgroundColor: "#1A3D2D",
+ backgroundColor: "#1E3A8A",
     minHeight: 240,
     padding: 20,
     borderBottomLeftRadius: 20,

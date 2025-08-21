@@ -1,8 +1,5 @@
-import { NavigationContainer } from "@react-navigation/native";
-import HomeTab from "../../src/navigation/HomeTab";
+import HomeScreen from "../../src/screens/HomeScreen";
 
-
-export default function App() {
-  return  <HomeTab/>;
-
+export default function Index() {
+  return <HomeScreen />;
 }

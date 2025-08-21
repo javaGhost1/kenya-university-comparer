@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from "react";
+import { useRouter } from "expo-router";
+import { useNavigation } from "@react-navigation/native";
 import { Ionicons, MaterialIcons, FontAwesome } from "@expo/vector-icons";
 import { View, Text, ScrollView, TextInput, Image, TouchableOpacity, StyleSheet, Platform } from "react-native";
 import { db } from "../config/firebaseConfig";
@@ -9,6 +11,7 @@ export default function Search() {
   const [filtered, setFiltered] = useState([]);
   const [search, setSearch] = useState("");
   const [activeFilter, setActiveFilter] = useState("All");
+  const router = useRouter();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -92,23 +95,37 @@ export default function Search() {
 
       {/* University cards */}
       {filtered.map((uni, index) => (
-          <View key={uni.id} style={[styles.card, Platform.OS === "web" && styles.webShadow]}>
-    <View style={styles.cardLeft}>
-      <Text style={[styles.name, { color: textColors[index % textColors.length] }]}>
-        {uni.name} {uni.isVerified && <MaterialIcons name="verified" size={16} style={styles.inlineIcon} />}
-      </Text>
-      <Text style={styles.location}>
-         <Ionicons name="location" size={16} color="#666" />{uni.location} · {uni.isPublic ? "Public School" : "Private School"}     
-          {renderStars(uni.rating)} {uni.rating}</Text>
-     
-      <Text numberOfLines={2} style={styles.description}>
-        {uni.bio || "No description available."}
-      </Text>
-    </View>
-    {uni.logo && (
-      <Image source={{ uri: uni.logo }} style={styles.cardImage} />
-    )}
-  </View>
+        <TouchableOpacity 
+          key={uni.id} 
+          onPress={() => router.push({
+              pathname: "/university/[id]",
+              params: { id: uni.id, ...uni }  // pass uni object as params
+            })}
+          style={[styles.card, Platform.OS === "web" && styles.webShadow]} // ✅ move style here
+        >
+          <View style={styles.cardLeft}>
+            <Text style={[styles.name, { color: textColors[index % textColors.length] }]}>
+              {uni.name}{" "}
+              {uni.isVerified && (
+                <MaterialIcons name="verified" size={16} style={styles.inlineIcon} />
+              )}
+            </Text>
+
+            <Text style={styles.location}>
+              <Ionicons name="location" size={16} color="#666" /> {uni.location} ·{" "}
+              {uni.isPublic ? "Public School" : "Private School"}{" "}
+              {renderStars(uni.rating)} {uni.rating}
+            </Text>
+
+            <Text numberOfLines={2} style={styles.description}>
+              {uni.bio || "No description available."}
+            </Text>
+          </View>
+
+          {uni.logo && (
+            <Image source={{ uri: uni.logo }} style={styles.cardImage} />
+          )}
+        </TouchableOpacity>
       ))}
     </ScrollView>
   );
