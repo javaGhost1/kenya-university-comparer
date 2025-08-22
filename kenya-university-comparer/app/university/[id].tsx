@@ -491,7 +491,7 @@ const styles = StyleSheet.create({
   },
   header: {
     flexDirection: "row",
-    padding: 20,
+    // padding: 20,
     backgroundColor: "white",
     borderBottomWidth: 1,
     borderBottomColor: "#e9ecef",
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
   actionsContainer: {
     flexDirection: "row",
     justifyContent: "space-around",
-    padding: 16,
+    padding: 6,
     backgroundColor: "white",
     borderBottomWidth: 1,
     borderBottomColor: "#e9ecef",
