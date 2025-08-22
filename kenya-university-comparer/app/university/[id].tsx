@@ -12,6 +12,7 @@ import {
   Linking,
   RefreshControl
 } from "react-native";
+import Header from "../../components/Header"
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { doc, getDoc, collection, getDocs, DocumentData } from "firebase/firestore";
 import { db } from "../../src/config/firebaseConfig";
@@ -176,12 +177,10 @@ const fetchData = async () => {
     >
       {/* Header with Back Button */}
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
-          <Ionicons name="arrow-back" size={24} color="#2563eb" />
-        </TouchableOpacity>
-        <Text style={styles.topBarTitle} numberOfLines={1}>
-          {university.name}
-        </Text>
+        
+      <Header title="University Details" />
+
+     
       </View>
       
       {/* Header with University Image */}
@@ -204,24 +203,26 @@ const fetchData = async () => {
           
           <View style={styles.metaRow}>
             <Ionicons name="location" size={16} color="#666" />
-            <Text style={styles.location}>{university.location || "Nairobi"}</Text>
+            <Text style={styles.location}>{university.location || "Nairobi"} • </Text>
+            <Text style={styles.type}>
+              {university.isPublic ? "Public" : "Private"}
+            </Text>
           </View>
           
           <View style={styles.ratingRow}>
             {renderStars(parseFloat(university.rating) || 0)}
             <Text style={styles.ratingText}>
-              {university.rating || "5.0"} • {university.reviews || "No"} reviews
+              {/* {university.rating || "5.0"} • {university.reviews || ""} */}
             </Text>
           </View>
           
-          <Text style={styles.type}>
-            {university.isPublic ? "Public University" : "Private University"}
-          </Text>
+
         </View>
       </View>
 
       {/* Quick Actions */}
       <View style={styles.actionsContainer}>
+
         <TouchableOpacity style={styles.actionButton} onPress={handleWebsite}>
           <Ionicons name="globe" size={22} color="#2563eb" />
           <Text style={styles.actionText}>Website</Text>
@@ -237,32 +238,35 @@ const fetchData = async () => {
           <Text style={styles.actionText}>Map</Text>
         </TouchableOpacity>
       </View>
+      <TouchableOpacity style={styles.applyButton}>
+            <Text style={styles.applyButtonText}>Apply Now</Text>
+          </TouchableOpacity>
 
       {/* Tab Navigation */}
-      <View style={styles.tabContainer}>
+      <View style={styles.filterRow}>
         <TouchableOpacity 
-          style={[styles.tab, activeTab === "overview" && styles.activeTab]}
+          style={[styles.filterChip, activeTab === "overview" && styles.activeTab]}
           onPress={() => setActiveTab("overview")}
         >
-          <Text style={[styles.tabText, activeTab === "overview" && styles.activeTabText]}>
+          <Text style={[styles.chipText, activeTab === "overview" && styles.activeTabText]}>
             Overview
           </Text>
         </TouchableOpacity>
         
         <TouchableOpacity 
-          style={[styles.tab, activeTab === "programs" && styles.activeTab]}
+          style={[styles.filterChip, activeTab === "programs" && styles.activeChip]}
           onPress={() => setActiveTab("programs")}
         >
-          <Text style={[styles.tabText, activeTab === "programs" && styles.activeTabText]}>
+          <Text style={[styles.chipText, activeTab === "programs" && styles.activeTabText]}>
             Programs
           </Text>
         </TouchableOpacity>
         
         <TouchableOpacity 
-          style={[styles.tab, activeTab === "admissions" && styles.activeTab]}
+          style={[styles.filterChip, activeTab === "admissions" && styles.activeChip]}
           onPress={() => setActiveTab("admissions")}
         >
-          <Text style={[styles.tabText, activeTab === "admissions" && styles.activeTabText]}>
+          <Text style={[styles.chipText, activeTab === "admissions" && styles.activeTabText]}>
             Admissions
           </Text>
         </TouchableOpacity>
@@ -419,9 +423,7 @@ const fetchData = async () => {
             </View>
           </View>
           
-          <TouchableOpacity style={styles.applyButton}>
-            <Text style={styles.applyButtonText}>Apply Now</Text>
-          </TouchableOpacity>
+          
         </View>
       )}
 
@@ -473,7 +475,7 @@ const styles = StyleSheet.create({
   topBar: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 16,
+    // padding: 16,
     backgroundColor: "white",
     borderBottomWidth: 1,
     borderBottomColor: "#e9ecef",
@@ -530,9 +532,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     marginBottom: 6,
+    fontSize: 14,
   },
   location: {
-    fontSize: 16,
+    fontSize: 14,
     color: "#666",
     marginLeft: 4,
   },
@@ -542,12 +545,12 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   ratingText: {
-    fontSize: 16,
+    fontSize: 14,
     color: "#666",
     marginLeft: 8,
   },
   type: {
-    fontSize: 16,
+    fontSize: 14,
     color: "#666",
   },
   actionsContainer: {
@@ -561,6 +564,23 @@ const styles = StyleSheet.create({
   actionButton: {
     alignItems: "center",
   },
+    filterRow: { flexDirection: "row", marginVertical: 16, },
+  filterChip: {
+    // backgroundColor: "#eee",
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    // borderRadius: 20,
+    marginRight: 8,
+
+  },
+  activeChip: {    
+     borderBottomColor: "#2563eb",
+    borderBottomWidth: 1,
+
+ },
+  chipText: { color: "#333", fontSize: 14 },
+ 
+
   actionText: {
     marginTop: 6,
     fontSize: 12,
