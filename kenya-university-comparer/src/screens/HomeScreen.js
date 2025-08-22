@@ -1,39 +1,67 @@
-import { View, Text, FlatList, TextInput, StyleSheet, Image, TouchableOpacity, ScrollView, Dimensions } from "react-native";
+import { View, Text, FlatList, TextInput, StyleSheet, Image, TouchableOpacity, ScrollView, ActivityIndicator } from "react-native";
 import { colors } from "../theme/colors";
 import { MaterialIcons, Ionicons, Feather } from "@expo/vector-icons";
+import { useEffect, useState } from "react";
 
+import { useRouter } from "expo-router";
+import { db } from "../config/firebaseConfig";
+import { collection, getDocs } from "firebase/firestore";
+import UniversityCard from "../components/UniversityCard"
+// function UniversityCard({uni, onPress}){
+//   return (
+//     <TouchableOpacity style={styles.card} onPress={onPress}>
+//       <Image source={{ uri: uni.logo }} style={styles.cardImage} />
+//       <View style={styles.cardContent}>
+//         <View style={styles.universityTitle}>
+//           <Text style={styles.cardTitle}>{uni.name}</Text>
+//           {uni.isVerified && (
+//             <MaterialIcons name="verified" size={16} color="#1A3D2D" />
+//           )}
+//         </View>
+//         <Text style={styles.cardSubtitle}>{uni.website || "No website"}</Text>
+//       </View>
+//     </TouchableOpacity>
+//   );
+// }
 export default function HomeScreen() {
   // Define text colors for university names
   const textColors = ['#1a237e', '#01579b', '#004d40', '#311b92', '#006064', '#33691e'];
-  
-  const universities = [
-    { 
-      id: "1", 
-      name: "University of Nairobi", 
-      logo: "https://upload.wikimedia.org/wikipedia/commons/5/58/Universityofnairobi.jpg",
-      isVerified: true
-    },
-    { 
-      id: "2", 
-      name: "Kenyatta University", 
-      logo: "https://upload.wikimedia.org/wikipedia/commons/e/e7/Kenyatta_University_Entrance.jpg",
-      isVerified: true 
-    },
-    { 
-      id: "3", 
-      name: "Strathmore University", 
-      logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fc/An_aerial_view_of_Strathmore-University_Keri_campus.jpg/800px-An_aerial_view_of_Strathmore-University_Keri_campus.jpg",
-      isVerified: false 
-    },
-  ];
 
-  const courses = [
-    { id: "1", title: "Computer Science", image: "https://i.ytimg.com/vi/CxGSnA-RTsA/maxresdefault.jpg" },
-    { id: "2", title: "Business Administration", image: "https://smesouthafrica.co.za/wp-content/uploads/2024/08/Business-administration-.jpg" },
-    { id: "3", title: "Medicine", image: "https://media.istockphoto.com/id/1223737192/vector/medicine-icon-vector-illustration-medicine-vector-illustration-template-medicine-icon-design.jpg?s=612x612&w=0&k=20&c=tyZHi-ZTFsjrQO5dHdftTwRKB3guBaxAkoS-QVoS5Xk=" },
-    { id: "4", title: "Law", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSVGAE77vBBf5waDduDOkOP8VnqA3ElqKVKCQ&s" },
-  ];
-  
+  // const courses = [
+  //   { id: "1", title: "Computer Science", image: "https://i.ytimg.com/vi/CxGSnA-RTsA/maxresdefault.jpg" },
+  //   { id: "2", title: "Business Administration", image: "https://smesouthafrica.co.za/wp-content/uploads/2024/08/Business-administration-.jpg" },
+  //   { id: "3", title: "Medicine", image: "https://media.istockphoto.com/id/1223737192/vector/medicine-icon-vector-illustration-medicine-vector-illustration-template-medicine-icon-design.jpg?s=612x612&w=0&k=20&c=tyZHi-ZTFsjrQO5dHdftTwRKB3guBaxAkoS-QVoS5Xk=" },
+  //   { id: "4", title: "Law", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSVGAE77vBBf5waDduDOkOP8VnqA3ElqKVKCQ&s" },
+  // ];
+  const router = useRouter();
+  const [universities, setUniversities] = useState([]);
+  const [courses, setCourses] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  // Fetch data from firestore
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const uniSnap = await getDocs(collection(db, "universities"));
+        const courseSnap = await getDocs(collection(db, "courses"));
+
+        setUniversities(uniSnap.docs.map(doc => ({id: doc.id, ...doc.data()})));
+        setCourses(courseSnap.docs.map(doc => ({id: doc.id, ...doc.data()})));
+      } catch (error){
+        console.error("Error fetching data:", error);
+      } finally{
+        setLoading(false)
+      }
+    };
+    fetchData();
+  }, [])
+  if (loading){
+    return(
+      <View style={styles.loader}>
+        <ActivityIndicator size="large" color="#1E3A8A"/>
+      </View>
+    );
+  }
   return (
     <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 50 }}>
       {/* Enhanced Header */}
@@ -62,8 +90,8 @@ export default function HomeScreen() {
             <Text style={styles.statLabel}>Programs</Text>
           </View>
           <View style={styles.statItem}>
-            <Text style={styles.statNumber}>10K+</Text>
-            <Text style={styles.statLabel}>Students</Text>
+            <Text style={styles.statNumber}>Compare</Text>
+            <Text style={styles.statLabel}>Tool</Text>
           </View>
         </View>
         
@@ -76,11 +104,12 @@ export default function HomeScreen() {
 
       {/* Quick Actions */}
       <View style={styles.quickActions}>
-        <TouchableOpacity style={styles.actionButton}>
-          <Ionicons name="search" size={20} color="#1A3D2D" />
+        <TouchableOpacity style={styles.actionButton} onPress={() => router.push("/explore")}>
+          <Ionicons name="search" size={15} color="#1A3D2D" />
           <Text style={styles.actionText}>Find University</Text>
         </TouchableOpacity>
-        <TouchableOpacity style={styles.actionButton}>
+
+        <TouchableOpacity style={styles.actionButton} onPress={()=> router.push("/compare")}>
           <Ionicons name="library" size={15} color="#1A3D2D" />
           <Text style={styles.actionText}>Compare</Text>
         </TouchableOpacity>
@@ -100,33 +129,16 @@ export default function HomeScreen() {
           </View>
         </View>
         <View style={styles.cardRow}>
-          <View style={styles.card}>
-            <Image
-              source={{ uri: "https://upload.wikimedia.org/wikipedia/commons/5/58/Universityofnairobi.jpg" }}
-              style={styles.cardImage}
-            />
-            <View style={styles.cardContent}>
-              <View style={styles.universityTitle}>
-                <Text style={styles.cardTitle}>University of Nairobi</Text>
-                <MaterialIcons name="verified" size={16} color="#1A3D2D" />
-              </View>
-              <Text style={styles.cardSubtitle}>uonbi.ac.ke</Text>
-            </View>
-          </View>
+        
+              {universities.filter((u) => u.isVerified).slice(0,2).map((uni)=>(
+              <UniversityCard 
+                key={uni.id} 
+                uni={uni} 
+                onPress={() => router.push(`/university/${uni.id}`)} 
+                />
+              ))}
+            
 
-          <View style={styles.card}>
-            <Image
-              source={{ uri: "https://upload.wikimedia.org/wikipedia/commons/e/e7/Kenyatta_University_Entrance.jpg" }}
-              style={styles.cardImage}
-            />
-            <View style={styles.cardContent}>
-              <View style={styles.universityTitle}>
-                <Text style={styles.cardTitle}>Kenyatta University</Text>
-                <MaterialIcons name="verified" size={16} color="#1A3D2D" />
-              </View>
-              <Text style={styles.cardSubtitle}>ku.ac.ke</Text>
-            </View>
-          </View>
         </View>
       </View>
 
@@ -218,8 +230,9 @@ const styles = StyleSheet.create({
     flex: 1, 
     backgroundColor: "#f5f5f5" 
   },
+  loader: { flex: 1, justifyContent: "center", alignItems: "center" },
   header: {
- backgroundColor: "#1E3A8A",
+    backgroundColor: "#1E3A8A",
     minHeight: 240,
     padding: 20,
     borderBottomLeftRadius: 20,

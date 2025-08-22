@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "expo-router";
-import { useNavigation } from "@react-navigation/native";
-import { Ionicons, MaterialIcons, FontAwesome } from "@expo/vector-icons";
+
+import { Ionicons, MaterialIcons, Feather } from "@expo/vector-icons";
 import { View, Text, ScrollView, TextInput, Image, TouchableOpacity, StyleSheet, Platform } from "react-native";
 import { db } from "../config/firebaseConfig";
 import { collection, getDocs } from "firebase/firestore";
@@ -45,7 +45,7 @@ export default function Search() {
     setFiltered(searchFiltered);
   };
 
-  const textColors = ["#007bff", "#28a745", "#000"]; // blue, green, black
+  const textColors = [ "#28a745"]; // blue, green, black
   const renderStars = (rating) => {
     const stars = [];
     const fullStars = Math.floor(rating);
@@ -67,6 +67,13 @@ export default function Search() {
     <ScrollView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
+        <View style={styles.headerTop}>
+                  <View style={styles.headerIcons}>
+                    <Ionicons name="school" size={24} color="white" />
+                    <Text style={styles.headerLogoText}>EduKenya</Text>
+                  </View>
+                  <Feather name="bell" size={24} color="white" />
+                </View>
         <Text style={styles.headerTitle}>2025 Best Value Universities in Kenya</Text>
         <Text style={styles.subTitle}>Explore the best schools in your area based on rigorous analysis of key statistics and millions of reviews from students and parents using data from the Kenya. Department of Education. </Text>
        {/* Search Bar */}
@@ -76,12 +83,22 @@ export default function Search() {
           value={search}
           onChangeText={handleSearch}
         />
+        <View style={styles.headerGraphics}>
+          <View style={styles.graphicCircle}></View>
+          <View style={styles.graphicSquare}></View>
+          <View style={styles.graphicTriangle}></View>
+        </View>
       </View>
 
      
 
       {/* Filter chips */}
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.filterRow}>
+     <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={{ justifyContent: "center", flexGrow: 1 }}
+        style={styles.filterRow}
+      >
         {filters.map((f) => (
           <TouchableOpacity
             key={f}
@@ -94,6 +111,7 @@ export default function Search() {
       </ScrollView>
 
       {/* University cards */}
+      <View style={styles.infoSec}>
       {filtered.map((uni, index) => (
         <TouchableOpacity 
           key={uni.id} 
@@ -104,10 +122,10 @@ export default function Search() {
           style={[styles.card, Platform.OS === "web" && styles.webShadow]} // ✅ move style here
         >
           <View style={styles.cardLeft}>
-            <Text style={[styles.name, { color: textColors[index % textColors.length] }]}>
+            <Text style={styles.name}>
               {uni.name}{" "}
               {uni.isVerified && (
-                <MaterialIcons name="verified" size={16} style={styles.inlineIcon} />
+                <MaterialIcons name="verified" size={16} style={[styles.inlineIcon, { color: textColors[index % textColors.length] }]} />
               )}
             </Text>
 
@@ -127,18 +145,50 @@ export default function Search() {
           )}
         </TouchableOpacity>
       ))}
+      </View>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { padding: 20, backgroundColor: "#e5e5e5" }, // light grey
-  header: {  
-    backgroundColor: "#1A3D2D", justifyContent:"space-evenly",
-    minHeight: 280, padding: 16, borderRadius: 10, 
-    marginBottom: 12 }, // green header
-  headerTitle: { color: "#fff", fontSize: 24, fontWeight: "500" },
- subTitle: {color: "#fff", paddingVertical: 10, fontSize:14},
+  container: {  backgroundColor: "#e5e5e5" }, // light grey
+   header: {
+    backgroundColor: "#1E3A8A",
+    minHeight: 280,
+    padding: 20,
+    borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+    overflow: 'hidden',
+    
+  },
+    headerTop: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 20,
+  },
+  headerIcons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  headerLogoText: {
+    color: 'white',
+    fontSize: 18,
+    fontWeight: '700',
+    marginLeft: 8,
+  },
+  headerTitle: {
+    fontSize: 24, 
+    fontWeight: '700', 
+    color: "white", 
+    marginBottom: 4 ,
+   },
+   subTitle: { 
+    fontSize: 14, 
+    color: "rgba(255, 255, 255, 0.8)", 
+    marginVertical: 19,
+    lineHeight: 20,
+  },
    search: {
     backgroundColor: "white",
     borderRadius: 10,
@@ -150,7 +200,49 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 3,
   },
-  filterRow: { flexDirection: "row", marginBottom: 16 },
+    headerGraphics: {
+    position: 'absolute',
+    right: 20,
+    bottom: 20,
+  },
+  graphicCircle: {
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: 'rgba(255, 255, 255, 0.15)',
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+  },
+  graphicSquare: {
+    width: 40,
+    height: 40,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    position: 'absolute',
+    right: 45,
+    bottom: 30,
+    transform: [{ rotate: '15deg' }],
+  },
+  graphicTriangle: {
+    width: 0,
+    height: 0,
+    backgroundColor: 'transparent',
+    borderStyle: 'solid',
+    borderLeftWidth: 20,
+    borderRightWidth: 20,
+    borderBottomWidth: 35,
+    borderLeftColor: 'transparent',
+    borderRightColor: 'transparent',
+    borderBottomColor: 'rgba(255, 255, 255, 0.1)',
+    position: 'absolute',
+    right: 20,
+    bottom: 50,
+    transform: [{ rotate: '20deg' }],
+  },
+  infoSec: {
+    padding: 20,
+  }, 
+  filterRow: { flexDirection: "row", marginVertical: 16, },
   filterChip: {
     backgroundColor: "#eee",
     paddingHorizontal: 14,
@@ -158,19 +250,10 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     marginRight: 8,
   },
-  activeChip: { backgroundColor:"#1A3D2D" },
+  activeChip: { backgroundColor: "#1E3A8A" },
   chipText: { color: "#333", fontSize: 14 },
   activeChipText: { color: "#fff" },
-  // card: {
-  //   backgroundColor: "#fff",
-  //   padding: 16,
-  //   borderRadius: 10,
-  //   marginBottom: 12,
-  //   ...Platform.select({
-  //     ios: { shadowColor: "#000", shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.1, shadowRadius: 4 },
-  //     android: { elevation: 3 },
-  //   }),
-  // },
+
   card: {
   flexDirection: "row",
   backgroundColor: "#fff",
