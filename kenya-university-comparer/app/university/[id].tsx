@@ -763,7 +763,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#2563eb",
     padding: 16,
     margin: 16,
-    borderRadius: 8,
+    borderRadius: 25,
     alignItems: "center",
   },
   applyButtonText: {
