@@ -4,7 +4,7 @@ import { MaterialIcons } from "@expo/vector-icons";
 type University = {
   id: string;
   name: string;
-  logo?: string;
+  image?: string;
   domain?: string;
   isVerified?: boolean;
 };
@@ -17,10 +17,12 @@ type Props = {
 export default function UniversityCard({ uni, onPress }: Props) {
   return (
     <Pressable style={styles.card} onPress={onPress}>
-      <Image source={{ uri: uni.logo }} style={styles.image} />
+      <Image source={{ uri: uni.image }} style={styles.image} />
       <View style={styles.content}>
         <View style={styles.titleRow}>
           <Text style={styles.title}>{uni.name}</Text>
+        
+
           {uni.isVerified && (
             <MaterialIcons name="verified" size={16} color="#1A3D2D" />
           )}
@@ -33,10 +35,10 @@ export default function UniversityCard({ uni, onPress }: Props) {
 
 const styles = StyleSheet.create({
   card: {
-    width: 220,
+    width: 160,
     borderRadius: 12,
     backgroundColor: "#fff",
-    overflow: "hidden",
+    // overflow: "hidden",
     elevation: 3, // shadow for Android
     marginBottom: 8,
   },
@@ -46,6 +48,7 @@ const styles = StyleSheet.create({
   },
   content: {
     padding: 8,
+    width: 140,
   },
   titleRow: {
     flexDirection: "row",

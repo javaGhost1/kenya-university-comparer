@@ -1,5 +1,5 @@
-import { View, Text, FlatList, TextInput, StyleSheet, Image, TouchableOpacity, ScrollView, ActivityIndicator } from "react-native";
-import { colors } from "../theme/colors";
+import { View, Text, FlatList, StyleSheet, Image, TouchableOpacity, ScrollView, ActivityIndicator } from "react-native";
+// import { colors } from "../theme/colors";
 import { MaterialIcons, Ionicons, Feather } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 
@@ -27,26 +27,77 @@ export default function HomeScreen() {
   // Define text colors for university names
   const textColors = ['#1a237e', '#01579b', '#004d40', '#311b92', '#006064', '#33691e'];
 
-  // const courses = [
-  //   { id: "1", title: "Computer Science", image: "https://i.ytimg.com/vi/CxGSnA-RTsA/maxresdefault.jpg" },
-  //   { id: "2", title: "Business Administration", image: "https://smesouthafrica.co.za/wp-content/uploads/2024/08/Business-administration-.jpg" },
-  //   { id: "3", title: "Medicine", image: "https://media.istockphoto.com/id/1223737192/vector/medicine-icon-vector-illustration-medicine-vector-illustration-template-medicine-icon-design.jpg?s=612x612&w=0&k=20&c=tyZHi-ZTFsjrQO5dHdftTwRKB3guBaxAkoS-QVoS5Xk=" },
-  //   { id: "4", title: "Law", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSVGAE77vBBf5waDduDOkOP8VnqA3ElqKVKCQ&s" },
-  // ];
+// type Course = {
+//   id: string;
+//   diploma: string;
+//   higher_diploma: string;
+//   tuition_per_semester: {
+//     semester_fees: {
+//       semester_1: number;
+//       semester_2: number;
+//       semester_3: number;
+//       semester_4: number;
+//       semester_5: number;
+//       semester_6: number;
+//       semester_7: number;
+//       semester_8: number;
+//     };
+//     total: number;
+//   };
+// };
+type Course = {
+  id: string;
+  title: string;
+  university: string;
+};
+  type University = {
+    id: string;
+    name: string;
+    location: string;
+    image?: string;
+    isVerified: boolean;
+  }
   const router = useRouter();
-  const [universities, setUniversities] = useState([]);
-  const [courses, setCourses] = useState([]);
+  const [universities, setUniversities] = useState<University[]>([]);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
 
   // Fetch data from firestore
   useEffect(() => {
     const fetchData = async () => {
       try {
+        // fetch universities
         const uniSnap = await getDocs(collection(db, "universities"));
-        const courseSnap = await getDocs(collection(db, "courses"));
+        const uniList: University[] = uniSnap.docs.map((doc) => ({
+          id: doc.id,
+          ...doc.data(),
+        })) as University[];
 
-        setUniversities(uniSnap.docs.map(doc => ({id: doc.id, ...doc.data()})));
-        setCourses(courseSnap.docs.map(doc => ({id: doc.id, ...doc.data()})));
+        setUniversities(uniList);
+
+          // 2. fetch nested courses
+        const coursesRef = collection(db, "courses");
+        const courseCategoriesSnap = await getDocs(coursesRef);
+
+        let allCourses: Course[] = [];
+
+        for (const categoryDoc of courseCategoriesSnap.docs) {
+          const categoryRef = collection(db, "courses", categoryDoc.id);
+          const subCourseSnap = await getDocs(categoryRef);
+
+          subCourseSnap.forEach((courseDoc) => {
+            const data = courseDoc.data();
+            console.log("Fetched course:", courseDoc.id, data); //debug
+            allCourses.push({
+              id: courseDoc.id,
+              title: data.title || courseDoc.id.replace(/_/g, " "),
+              university: data.university || categoryDoc.id.replace(/_/g, " "),
+            });
+          });
+        }
+        setCourses(allCourses);
+
+        // setCourses(courseSnap.docs.map(doc => ({id: doc.id, ...doc.data()})));
       } catch (error){
         console.error("Error fetching data:", error);
       } finally{
@@ -189,7 +240,7 @@ export default function HomeScreen() {
           renderItem={({ item, index }) => (
             <TouchableOpacity style={styles.uniCard}>
               <View style={styles.uniLogoContainer}>
-                <Image source={{ uri: item.logo }} style={styles.uniLogo} />
+                <Image source={{ uri: item.image }} style={styles.uniLogo} />
                 {item.isVerified && (
                   <View style={styles.verifiedIcon}>
                     <MaterialIcons name="verified" size={12} color="white" />
@@ -215,8 +266,9 @@ export default function HomeScreen() {
         <View style={styles.courseGrid}>
           {courses.map((course) => (
             <TouchableOpacity key={course.id} style={styles.courseCard}>
-              <Image source={{ uri: course.image }} style={styles.courseImage} />
+              {/* <Image source={{ uri: course.image }} style={styles.courseImage} /> */}
               <Text style={styles.courseTitle}>{course.title}</Text>
+              <Text style={{ fontSize: 12, color: "#666" }}>{course.university}</Text>
             </TouchableOpacity>
           ))}
         </View>
@@ -356,8 +408,8 @@ const styles = StyleSheet.create({
     color: '#1A3D2D',
   },
   section: { 
-    marginTop: 24, 
-    paddingHorizontal: 16 
+    // marginTop: 24, 
+    paddingHorizontal: 14,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -368,7 +420,8 @@ const styles = StyleSheet.create({
   sectionTitle: { 
     fontSize: 20, 
     fontWeight: "700", 
-    color: "#333" 
+    color: "#333" ,
+    paddingVertical: 10,
   },
   verifiedBadge: {
     flexDirection: 'row',
@@ -398,6 +451,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
     marginRight: 12,
+    maxWidth: 160,
     elevation: 2,
     shadowColor: "#000",
     shadowOffset: { width: 0, height: 1 },
@@ -405,7 +459,7 @@ const styles = StyleSheet.create({
     shadowRadius: 3,
   },
   cardContent: {
-    padding: 12,
+    // padding: 12,
   },
   universityTitle: {
     flexDirection: 'row',
