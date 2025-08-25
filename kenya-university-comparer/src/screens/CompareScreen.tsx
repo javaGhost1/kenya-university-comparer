@@ -107,33 +107,41 @@ export default function Compare() {
       )}
 
 
-      {/* Comparison Table */}
-   
-      {/* Comparison List (Vertical) */}
-    {selected.length > 0 && (
-    <View style={styles.table}>
-        <Text style={styles.tableTitle}>Comparison</Text>
+  {/* Comparison Table */}
+{selected.length > 0 && (
+  <View style={styles.tableContainer}>
+    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+      <View>
+        {/* Table Header */}
+        <View style={[styles.row, styles.headerRow]}>
+          <Text style={[styles.cell, styles.headerCell]}>Remove</Text>
+          <Text style={[styles.cell, styles.headerCell]}>Name</Text>
+          <Text style={[styles.cell, styles.headerCell]}>Type</Text>
+          <Text style={[styles.cell, styles.headerCell]}>Location</Text>
+          <Text style={[styles.cell, styles.headerCell]}>Rating</Text>
+        </View>
+
+        {/* Table Rows */}
         {selected.map((u) => (
-        <View key={u.id} style={styles.uniCard}>
+          <View key={u.id} style={styles.row}>
             {/* Remove Button */}
             <TouchableOpacity
-            style={styles.removeBtn}
-            onPress={() =>
-                setSelected(selected.filter((s) => s.id !== u.id))
-            }
+              style={[styles.cell, styles.removeCell]}
+              onPress={() => removeFromCompare(u.id)}
             >
-            <Text style={styles.removeText}>✕ Remove</Text>
+              <Text style={styles.removeText}>✕</Text>
             </TouchableOpacity>
 
-            {/* University Info */}
-            <Text style={styles.uniName}>{u.name}</Text>
-            <Text style={styles.uniDetail}>Type: {u.isPublic ? "Public" : "Private"}</Text>
-            <Text style={styles.uniDetail}>Rating: {u.rating}</Text>
-            <Text style={styles.uniDetail}>Location: {u.location}</Text>
-        </View>
+            <Text style={styles.cell}>{u.name}</Text>
+            <Text style={styles.cell}>{u.isPublic ? "Public" : "Private"}</Text>
+            <Text style={styles.cell}>{u.location}</Text>
+            <Text style={styles.cell}>{u.rating}</Text>
+          </View>
         ))}
-    </View>
-    )}
+      </View>
+    </ScrollView>
+  </View>
+)}
 
     </ScrollView>
   );
@@ -230,11 +238,6 @@ removeBtn: {
   borderRadius: 6,
   backgroundColor: "#fee2e2",
 },
-removeText: {
-  color: "#b91c1c",
-  fontSize: 12,
-  fontWeight: "600",
-},
 
   resultItem: {
     padding: 10,
@@ -261,6 +264,39 @@ removeText: {
     borderWidth: 1,
     borderColor: "#ddd",
   },
+// tableContainer: {
+//   margin: 16,
+//   borderRadius: 10,
+//   backgroundColor: "#fff",
+//   padding: 10,
+//   elevation: 3,
+// },
+// row: {
+//   flexDirection: "row",
+// },
+headerRow: {
+  backgroundColor: "#1E3A8A",
+},
+// cell: {
+//   minWidth: 120,  // Ensures scroll works when many columns
+//   padding: 10,
+//   borderWidth: 1,
+//   borderColor: "#ddd",
+//   textAlign: "center",
+// },
+headerCell: {
+  fontWeight: "700",
+  color: "white",
+},
+removeCell: {
+  backgroundColor: "#fee2e2",
+},
+removeText: {
+  color: "#b91c1c",
+  fontSize: 16,
+  fontWeight: "700",
+  textAlign: "center",
+},
 
   cardLeft: { flex: 1 },
   name: { fontSize: 16, fontWeight: "600" },
