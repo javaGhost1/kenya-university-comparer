@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from "react";
-// import { useRouter } from "expo-router";
 import { Ionicons, Feather } from "@expo/vector-icons";
 import {
   View,
@@ -25,22 +24,19 @@ export default function Compare() {
   const [universities, setUniversities] = useState<University[]>([]);
   const [filtered, setFiltered] = useState<University[]>([]);
   const [search, setSearch] = useState("");
-  const [activeFilter, setActiveFilter] = useState("All");
   const [selected, setSelected] = useState<University[]>([]); // compare list
-//   const router = useRouter();
 
   useEffect(() => {
     const fetchData = async () => {
       const querySnapshot = await getDocs(collection(db, "universities"));
-      const uniList: any[] = [];
+      const uniList: University[] = [];
       querySnapshot.forEach((doc) => {
-        uniList.push({ id: doc.id, ...doc.data() });
+        uniList.push({ id: doc.id, ...doc.data() } as University);
       });
       setUniversities(uniList);
     };
     fetchData();
   }, []);
-
 
   const handleSearch = (text: string) => {
     setSearch(text);
@@ -54,10 +50,13 @@ export default function Compare() {
     setFiltered(searchFiltered);
   };
 
-  const addToCompare = (uni: any) => {
+  const addToCompare = (uni: University) => {
     if (!selected.some((s) => s.id === uni.id)) {
       setSelected([...selected, uni]);
     }
+    // Clear search + hide filtered results
+    setSearch("");
+    setFiltered([]);
   };
 
   const removeFromCompare = (id: string) => {
@@ -89,9 +88,7 @@ export default function Compare() {
         />
       </View>
 
-
-      {/* University list */}
-      {/* this shd be an empty listat first */}
+      {/* Search results */}
       {filtered.length > 0 && (
         <View>
           {filtered.map((u) => (
@@ -106,43 +103,53 @@ export default function Compare() {
         </View>
       )}
 
+      {/* Comparison Table */}
+      {selected.length > 0 && (
+        <View style={styles.tableContainer}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+            <View>
+              {/* Table Header */}
+              <View style={[styles.row, styles.headerRow]}>
+                <Text style={[styles.cell, styles.headerCell]}>
+                  Remove
+                </Text>
+                <Text style={[styles.cell, styles.headerCell]}>
+                  Name
+                </Text>
+                <Text style={[styles.cell, styles.headerCell]}>
+                  Type
+                </Text>
+                <Text style={[styles.cell, styles.headerCell]}>
+                  Location
+                </Text>
+                <Text style={[styles.cell, styles.headerCell]}>
+                  Rating
+                </Text>
+              </View>
 
-  {/* Comparison Table */}
-{selected.length > 0 && (
-  <View style={styles.tableContainer}>
-    <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-      <View>
-        {/* Table Header */}
-        <View style={[styles.row, styles.headerRow]}>
-          <Text style={[styles.cell, styles.headerCell]}>Remove</Text>
-          <Text style={[styles.cell, styles.headerCell]}>Name</Text>
-          <Text style={[styles.cell, styles.headerCell]}>Type</Text>
-          <Text style={[styles.cell, styles.headerCell]}>Location</Text>
-          <Text style={[styles.cell, styles.headerCell]}>Rating</Text>
+              {/* Table Rows */}
+              {selected.map((u) => (
+                <View key={u.id} style={styles.row}>
+                  {/* Remove Button */}
+                  <TouchableOpacity
+                    style={[styles.cell, styles.removeCell, { flex: 1 }]}
+                    onPress={() => removeFromCompare(u.id)}
+                  >
+                    <Text style={styles.removeText}>✕</Text>
+                  </TouchableOpacity>
+
+                  <Text style={[styles.cell, { flex: 3 }]}>{u.name}</Text>
+                  <Text style={[styles.cell, { flex: 2 }]}>
+                    {u.isPublic ? "Public" : "Private"}
+                  </Text>
+                  <Text style={[styles.cell, { flex: 3 }]}>{u.location}</Text>
+                  <Text style={[styles.cell, { flex: 1 }]}>{u.rating}</Text>
+                </View>
+              ))}
+            </View>
+          </ScrollView>
         </View>
-
-        {/* Table Rows */}
-        {selected.map((u) => (
-          <View key={u.id} style={styles.row}>
-            {/* Remove Button */}
-            <TouchableOpacity
-              style={[styles.cell, styles.removeCell]}
-              onPress={() => removeFromCompare(u.id)}
-            >
-              <Text style={styles.removeText}>✕</Text>
-            </TouchableOpacity>
-
-            <Text style={styles.cell}>{u.name}</Text>
-            <Text style={styles.cell}>{u.isPublic ? "Public" : "Private"}</Text>
-            <Text style={styles.cell}>{u.location}</Text>
-            <Text style={styles.cell}>{u.rating}</Text>
-          </View>
-        ))}
-      </View>
-    </ScrollView>
-  </View>
-)}
-
+      )}
     </ScrollView>
   );
 }
@@ -182,63 +189,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginTop: 10,
   },
-  filterRow: { flexDirection: "row", marginVertical: 16 },
-  filterChip: {
-    backgroundColor: "#eee",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    marginRight: 8,
-  },
-  activeChip: { backgroundColor: "#1E3A8A" },
-  chipText: { color: "#333" },
-  activeChipText: { color: "#fff" },
-  card: {
-    flexDirection: "row",
-    backgroundColor: "#fff",
-    padding: 16,
-    borderRadius: 10,
-    marginBottom: 12,
-    alignItems: "center",
-    justifyContent: "space-between",
-    ...Platform.select({
-      ios: {
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.1,
-        shadowRadius: 4,
-      },
-      android: { elevation: 3 },
-    }),
-  },
-uniCard: {
-  backgroundColor: "#f9f9f9",
-  padding: 14,
-  borderRadius: 10,
-  marginBottom: 12,
-  borderWidth: 1,
-  borderColor: "#ddd",
-},
-uniName: {
-  fontSize: 18,
-  fontWeight: "700",
-  marginBottom: 6,
-  color: "#1E3A8A",
-},
-uniDetail: {
-  fontSize: 14,
-  color: "#444",
-  marginBottom: 4,
-},
-removeBtn: {
-  alignSelf: "flex-end",
-  marginBottom: 6,
-  paddingVertical: 4,
-  paddingHorizontal: 8,
-  borderRadius: 6,
-  backgroundColor: "#fee2e2",
-},
-
   resultItem: {
     padding: 10,
     backgroundColor: "white",
@@ -258,53 +208,30 @@ removeBtn: {
     marginBottom: 10,
   },
   cell: {
-    minWidth: 120,
     textAlign: "center",
     padding: 8,
     borderWidth: 1,
     borderColor: "#ddd",
   },
-// tableContainer: {
-//   margin: 16,
-//   borderRadius: 10,
-//   backgroundColor: "#fff",
-//   padding: 10,
-//   elevation: 3,
-// },
-// row: {
-//   flexDirection: "row",
-// },
-headerRow: {
-  backgroundColor: "#1E3A8A",
-},
-// cell: {
-//   minWidth: 120,  // Ensures scroll works when many columns
-//   padding: 10,
-//   borderWidth: 1,
-//   borderColor: "#ddd",
-//   textAlign: "center",
-// },
-headerCell: {
+  headerRow: {
+    backgroundColor: "#1E3A8A",
+  },
+ headerCell: {
   fontWeight: "700",
   color: "white",
-},
-removeCell: {
-  backgroundColor: "#fee2e2",
-},
-removeText: {
-  color: "#b91c1c",
-  fontSize: 16,
-  fontWeight: "700",
   textAlign: "center",
+  borderWidth: 1,
+  borderColor: "#ddd",
+  padding: 8,
+  minWidth: 120, // match row cells
 },
-
-  cardLeft: { flex: 1 },
-  name: { fontSize: 16, fontWeight: "600" },
-  location: { fontSize: 14, color: "#555" },
-  rating: { fontSize: 14, color: "#333" },
-  table: { backgroundColor: "#fff", margin: 16, borderRadius: 10, padding: 12 },
-  tableTitle: { fontSize: 18, fontWeight: "700", marginBottom: 8 },
-  tableRow: { flexDirection: "row", marginBottom: 6 },
-  tableCellHeader: { width: 100, fontWeight: "700" },
-  tableCell: { width: 120, textAlign: "center" },
-}); 
+  removeCell: {
+    backgroundColor: "#fee2e2",
+  },
+  removeText: {
+    color: "#b91c1c",
+    fontSize: 16,
+    fontWeight: "700",
+    textAlign: "center",
+  },
+});
