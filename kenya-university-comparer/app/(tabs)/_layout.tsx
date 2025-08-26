@@ -1,9 +1,23 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { View } from "react-native-reanimated/lib/typescript/Animated";
 
 export default function TabsLayout() {
   return (
-    <Tabs screenOptions={{ headerShown: false, tabBarActiveTintColor: "#2563eb" }}>
+    <Tabs 
+    screenOptions={{ 
+      headerShown: false, 
+      tabBarActiveTintColor: "#2563eb", // active blue
+      tabBarInactiveTintColor: "#94a3b8", //Neutral gray for inactive
+      tabBarStyle: {
+        backgroundColor: "#f9fafb", // Almost white (light gray/neutral)
+          // borderTopWidth: 1,
+          // borderTopColor: "#e5e7eb", // soft border
+          height: 72,
+          paddingBottom: 6,
+          paddingTop: 6,
+      },
+       }}>
       <Tabs.Screen
         name="index"
         options={{
@@ -18,7 +32,7 @@ export default function TabsLayout() {
         options={{
           title: "Explore",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="compass" size={size} color={color} />
+            <Ionicons name="search-outline" size={size} color={color} />
           ),
         }}
       />
@@ -27,7 +41,7 @@ export default function TabsLayout() {
         options={{
           title: "Compare",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="git-compare" size={size} color={color} />
+            <Ionicons name="stats-chart-outline" size={size} color={color} />
           ),
         }}
       />
@@ -36,7 +50,7 @@ export default function TabsLayout() {
         options={{
           title: "Profile",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person" size={size} color={color} />
+            <Ionicons name="person-circle-outline" size={size} color={color} />
           ),
         }}
       />
