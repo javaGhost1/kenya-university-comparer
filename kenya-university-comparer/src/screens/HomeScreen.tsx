@@ -393,10 +393,10 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   sectionTitle: { 
-    fontSize: 20, 
-    fontWeight: "700", 
+    fontSize: 17, 
+    fontWeight: "600", 
     color: "#333" ,
-    paddingVertical: 10,
+    paddingVertical: 20,
   },
   verifiedBadge: {
     flexDirection: 'row',
@@ -503,7 +503,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#1E3A8A",
     paddingHorizontal: 20,
     paddingVertical: 10,
-    borderRadius: 8,
+    borderRadius: 25,
   },
   exploreButtonText: {
     color: 'white',
