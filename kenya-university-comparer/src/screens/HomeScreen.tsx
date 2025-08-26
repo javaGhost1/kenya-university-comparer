@@ -7,22 +7,7 @@ import { useRouter } from "expo-router";
 import { db } from "../config/firebaseConfig";
 import { collection, getDocs } from "firebase/firestore";
 import UniversityCard from "../components/UniversityCard"
-// function UniversityCard({uni, onPress}){
-//   return (
-//     <TouchableOpacity style={styles.card} onPress={onPress}>
-//       <Image source={{ uri: uni.logo }} style={styles.cardImage} />
-//       <View style={styles.cardContent}>
-//         <View style={styles.universityTitle}>
-//           <Text style={styles.cardTitle}>{uni.name}</Text>
-//           {uni.isVerified && (
-//             <MaterialIcons name="verified" size={16} color="#1A3D2D" />
-//           )}
-//         </View>
-//         <Text style={styles.cardSubtitle}>{uni.website || "No website"}</Text>
-//       </View>
-//     </TouchableOpacity>
-//   );
-// }
+
 export default function HomeScreen() {
   // Define text colors for university names
   const textColors = ['#1a237e', '#01579b', '#004d40', '#311b92', '#006064', '#33691e'];

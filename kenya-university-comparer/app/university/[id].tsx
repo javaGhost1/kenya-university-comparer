@@ -13,25 +13,25 @@ import {
   RefreshControl
 } from "react-native";
 import Header from "../../components/Header"
-import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { Ionicons, MaterialIcons, FontAwesome } from "@expo/vector-icons";
 import { doc, getDoc, collection, getDocs, DocumentData } from "firebase/firestore";
 import { db } from "../../src/config/firebaseConfig";
 
-interface Program {
+type Program = {
   id: string;
   name: string;
   campus?: string;
   duration?: string;
-  requirements?: string;
+  requirements?: string | any;
   tuition?: string;
-}
+};
 
-interface School {
+type School = {
   id: string;
   name: string;
-  programs: Program[];
   description?: string;
-}
+  programs: Program[];
+};
 
 export default function UniversityDetail() {
   const { id } = useLocalSearchParams();
@@ -42,57 +42,70 @@ export default function UniversityDetail() {
   const [activeTab, setActiveTab] = useState("overview");
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
 
-const fetchData = async () => {
-  try {
-    const uniRef = doc(db, "universities", id as string);
-    const uniSnap = await getDoc(uniRef);
-
-    if (uniSnap.exists()) {
-      setUniversity({ id: uniSnap.id, ...uniSnap.data() });
+  const renderRequirements = (requirements: any): string => {
+    if (typeof requirements === 'string') {
+      return requirements;
+    } else if (typeof requirements === 'object' && requirements !== null) {
+      return Object.entries(requirements)
+        .map(([key, value]) => `${key}: ${value}`)
+        .join('\n');
     }
+    return "No requirements specified";
+  };
 
-    const schoolsRef = collection(db, "universities", id as string, "graduate schools in Kabarak University");
-    const schoolsSnap = await getDocs(schoolsRef);
+  const fetchData = async () => {
+    try {
+      setLoading(true);
 
-    const schoolsList: School[] = [];
+      const uniRef = doc(db, "universities", id as string);
+      const uniSnap = await getDoc(uniRef);
 
-    for (const schoolDoc of schoolsSnap.docs) {
-      const schoolData = schoolDoc.data();
-      let programs: any[] = [];
-
-      // courses is a MAP field inside the school doc
-      if (schoolData.courses && typeof schoolData.courses === "object") {
-        const coursePrograms = Object.entries(schoolData.courses).map(
-          ([courseName, details]: [string, any], index) => ({
-            id: `${schoolDoc.id}-course-${index}`,
-            name: courseName,
-            campus: details.campus || "",
-            duration: details.duration || "",
-            requirements: details.requirements || "",
-            tuition: details["tuition per semester"] || details.tuition || ""
-          })
-        );
-        programs.push(...coursePrograms);
+      if (uniSnap.exists()) {
+        setUniversity({ id: uniSnap.id, ...uniSnap.data() });
       }
 
+      const schoolsRef = collection(db, "universities", id as string, "courses");
+      const schoolsSnap = await getDocs(schoolsRef);
 
-      // Final school object
-      schoolsList.push({
-        id: schoolDoc.id,
-        name: schoolDoc.id,
-        description: schoolData.description || "",
-        programs
-      });
+      const schoolsList: School[] = [];
+
+      for (const schoolDoc of schoolsSnap.docs) {
+        const schoolData = schoolDoc.data();
+
+        let programs: Program[] = [];
+        Object.entries(schoolData).forEach(([programName, details]: [string, any], index) => {
+          if (typeof details === "object" && details !== null) {
+            const hasProgramFields = details.campus || details.duration || details.requirements || details.tuition;
+            
+            if (hasProgramFields) {
+              programs.push({
+                id: `${schoolDoc.id}-program-${index}`,
+                name: programName,
+                campus: details.campus || "",
+                duration: details.duration || "",
+                requirements: details.requirements || "",
+                tuition: details["tuition per semester"] || details.tuition || "",
+              });
+            }
+          }
+        });
+
+        schoolsList.push({
+          id: schoolDoc.id,
+          name: schoolDoc.id,
+          description: schoolData.description || "",
+          programs,
+        });
+      }
+
+      setSchools(schoolsList);
+    } catch (err) {
+      console.error("Error fetching university:", err);
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-
-    setSchools(schoolsList);
-  } catch (err) {
-    console.error("Error fetching university:", err);
-  } finally {
-    setLoading(false);
-    setRefreshing(false);
-  }
-};
+  };
 
   useEffect(() => {
     fetchData();
@@ -125,15 +138,12 @@ const fetchData = async () => {
   const renderStars = (rating: number) => {
     const stars = [];
     const fullStars = Math.floor(rating);
-    const hasHalfStar = rating % 1 !== 0;
     
     for (let i = 1; i <= 5; i++) {
       if (i <= fullStars) {
-        stars.push(<Ionicons key={i} name="star" size={18} color="#FFD700" />);
-      } else if (i === fullStars + 1 && hasHalfStar) {
-        stars.push(<Ionicons key={i} name="star-half" size={18} color="#FFD700" />);
+        stars.push(<FontAwesome key={i} name="star" size={16} color="#FFD700" />);
       } else {
-        stars.push(<Ionicons key={i} name="star-outline" size={18} color="#FFD700" />);
+        stars.push(<FontAwesome key={i} name="star-o" size={16} color="#FFD700" />);
       }
     }
     
@@ -150,7 +160,7 @@ const fetchData = async () => {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#2563eb" />
+        <ActivityIndicator size="large" color="#1e40af" />
         <Text style={styles.loadingText}>Loading university details...</Text>
       </View>
     );
@@ -175,98 +185,86 @@ const fetchData = async () => {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
     >
-      {/* Header with Back Button */}
-      <View style={styles.topBar}>
-        
-      <Header title="University Details" />
-
-     
-      </View>
-      
-      {/* Header with University Image */}
-      <View style={styles.header}>
-        {university.logo ? (
-          <Image source={{ uri: university.logo }} style={styles.logo} />
-        ) : (
-          <View style={styles.logoPlaceholder}>
-            <Ionicons name="school" size={40} color="#666" />
-          </View>
-        )}
+      {/* Header with University Image - Reference style from image */}
+      <View style={styles.headerContainer}>
+        <Image 
+          source={{ uri: university.image || 'https://via.placeholder.com/300x150/1e40af/ffffff?text=University+Logo' }} 
+          style={styles.universityLogo} 
+        />
         
         <View style={styles.headerContent}>
-          <View style={styles.titleRow}>
-            <Text style={styles.title}>{university.name}</Text>
-            {university.isVerified && (
-              <MaterialIcons name="verified" size={24} color="#28a745" style={styles.verifiedIcon} />
-            )}
+          <Text style={styles.universityName}>{university.name}</Text>
+          
+          <View style={styles.locationContainer}>
+            <Ionicons name="location-sharp" size={16} color="#666" />
+            <Text style={styles.locationText}>{university.location || "Nakuru"}</Text>
           </View>
           
-          <View style={styles.metaRow}>
-            <Ionicons name="location" size={16} color="#666" />
-            <Text style={styles.location}>{university.location || "Nairobi"} • </Text>
-            <Text style={styles.type}>
-              {university.isPublic ? "Public" : "Private"}
-            </Text>
+          <View style={styles.ratingContainer}>
+            {renderStars(parseFloat(university.rating) || 4.5)}
+            <Text style={styles.ratingText}>{university.rating || "4.5"}</Text>
           </View>
-          
-          <View style={styles.ratingRow}>
-            {renderStars(parseFloat(university.rating) || 0)}
-            <Text style={styles.ratingText}>
-              {/* {university.rating || "5.0"} • {university.reviews || ""} */}
-            </Text>
-          </View>
-          
-
         </View>
+      </View>
+
+      {/* Overview section - Reference style from image */}
+      <View style={styles.overviewSection}>
+        <Text style={styles.sectionTitle}>Overview</Text>
+        <Text style={styles.overviewText}>
+          {university.bio || "Explore various graduate programs at " + university.name}
+        </Text>
       </View>
 
       {/* Quick Actions */}
       <View style={styles.actionsContainer}>
-
         <TouchableOpacity style={styles.actionButton} onPress={handleWebsite}>
-          <Ionicons name="globe" size={22} color="#2563eb" />
-          <Text style={styles.actionText}>Website</Text>
+          <Ionicons name="globe-outline" size={22} color="#1e40af" />
+          <Text style={styles.actionText}>{university.website}</Text>
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.actionButton} onPress={handleEmail}>
-          <Ionicons name="mail" size={22} color="#2563eb" />
+          <Ionicons name="mail-outline" size={22} color="#1e40af" />
           <Text style={styles.actionText}>Email</Text>
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.actionButton} onPress={handleMap}>
-          <Ionicons name="map" size={22} color="#2563eb" />
+          <Ionicons name="map-outline" size={22} color="#1e40af" />
           <Text style={styles.actionText}>Map</Text>
         </TouchableOpacity>
+        
+       
       </View>
+
+      {/* Apply Button */}
       <TouchableOpacity style={styles.applyButton}>
-            <Text style={styles.applyButtonText}>Apply Now</Text>
-          </TouchableOpacity>
+        <Text style={styles.applyButtonText}>Apply Now</Text>
+      </TouchableOpacity>
 
       {/* Tab Navigation */}
-      <View style={styles.filterRow}>
+      <View style={styles.tabContainer}>
         <TouchableOpacity 
-          style={[styles.filterChip, activeTab === "overview" && styles.activeTab]}
+          style={[styles.tab, activeTab === "overview" && styles.activeTab]}
           onPress={() => setActiveTab("overview")}
         >
-          <Text style={[styles.chipText, activeTab === "overview" && styles.activeTabText]}>
+          <Text style={[styles.tabText, activeTab === "overview" && styles.activeTabText]}>
             Overview
           </Text>
         </TouchableOpacity>
         
         <TouchableOpacity 
-          style={[styles.filterChip, activeTab === "programs" && styles.activeChip]}
+          style={[styles.tab, activeTab === "programs" && styles.activeTab]}
           onPress={() => setActiveTab("programs")}
         >
-          <Text style={[styles.chipText, activeTab === "programs" && styles.activeTabText]}>
+          <Text style={[styles.tabText, activeTab === "programs" && styles.activeTabText]}>
             Programs
           </Text>
         </TouchableOpacity>
         
         <TouchableOpacity 
-          style={[styles.filterChip, activeTab === "admissions" && styles.activeChip]}
+          style={[styles.tab, activeTab === "admissions" && styles.activeTab]}
           onPress={() => setActiveTab("admissions")}
         >
-          <Text style={[styles.chipText, activeTab === "admissions" && styles.activeTabText]}>
+          <Text style={[styles.tabText, activeTab === "admissions" && styles.activeTabText]}>
             Admissions
           </Text>
         </TouchableOpacity>
@@ -275,16 +273,31 @@ const fetchData = async () => {
       {/* Tab Content */}
       {activeTab === "overview" && (
         <View style={styles.tabContent}>
-          <Text style={styles.sectionTitle}>About {university.name}</Text>
+          <Text style={styles.contentTitle}>About {university.name}</Text>
           <Text style={styles.description}>
-            {university.bio || "No description provided for this university."}
+            {university.bio || `${university.name} is a prestigious institution offering a wide range of undergraduate and graduate programs. The university is committed to academic excellence and student success.`}
           </Text>
+          
+          <View style={styles.statsContainer}>
+            <View style={styles.statItem}>
+              <Text style={styles.statNumber}>50+</Text>
+              <Text style={styles.statLabel}>Programs</Text>
+            </View>
+            <View style={styles.statItem}>
+              <Text style={styles.statNumber}>10,000+</Text>
+              <Text style={styles.statLabel}>Students</Text>
+            </View>
+            <View style={styles.statItem}>
+              <Text style={styles.statNumber}>200+</Text>
+              <Text style={styles.statLabel}>Faculty</Text>
+            </View>
+          </View>
         </View>
       )}
 
       {activeTab === "programs" && (
         <View style={styles.tabContent}>
-          <Text style={styles.sectionTitle}>Graduate Schools & Programs</Text>
+          <Text style={styles.contentTitle}>Schools & Programs</Text>
           
           {schools.length > 0 ? (
             schools.map((school) => (
@@ -294,19 +307,12 @@ const fetchData = async () => {
                   onPress={() => toggleItem(`school-${school.id}`)}
                 >
                   <View style={styles.schoolIcon}>
-                    <Ionicons name="library" size={24} color="#2563eb" />
+                    <Ionicons name="business" size={20} color="#1e40af" />
                   </View>
-                  <View style={styles.schoolInfo}>
-                    <Text style={styles.schoolName}>{school.name}</Text>
-                    {school.description && (
-                      <Text style={styles.schoolDescription} numberOfLines={2}>
-                        {school.description}
-                      </Text>
-                    )}
-                  </View>
+                  <Text style={styles.schoolName}>{school.name}</Text>
                   <Ionicons 
                     name={expandedItems[`school-${school.id}`] ? "chevron-up" : "chevron-down"} 
-                    size={24} 
+                    size={20} 
                     color="#666" 
                   />
                 </TouchableOpacity>
@@ -321,12 +327,12 @@ const fetchData = async () => {
                             onPress={() => toggleItem(`program-${program.id}`)}
                           >
                             <View style={styles.programIcon}>
-                              <Ionicons name="book" size={20} color="#2563eb" />
+                              <Ionicons name="book" size={16} color="#1e40af" />
                             </View>
                             <Text style={styles.programName}>{program.name}</Text>
                             <Ionicons 
                               name={expandedItems[`program-${program.id}`] ? "chevron-up" : "chevron-down"} 
-                              size={20} 
+                              size={16} 
                               color="#666" 
                             />
                           </TouchableOpacity>
@@ -354,7 +360,9 @@ const fetchData = async () => {
                               {program.requirements && (
                                 <View style={styles.detailItem}>
                                   <Text style={styles.detailLabel}>Requirements:</Text>
-                                  <Text style={styles.detailValue}>{program.requirements}</Text>
+                                  <Text style={styles.detailValue}>
+                                    {renderRequirements(program.requirements)}
+                                  </Text>
                                 </View>
                               )}
                             </View>
@@ -371,7 +379,7 @@ const fetchData = async () => {
           ) : (
             <View style={styles.emptyState}>
               <Ionicons name="school" size={48} color="#ccc" />
-              <Text style={styles.emptyStateText}>No graduate schools found</Text>
+              <Text style={styles.emptyStateText}>No schools found</Text>
             </View>
           )}
         </View>
@@ -379,11 +387,11 @@ const fetchData = async () => {
 
       {activeTab === "admissions" && (
         <View style={styles.tabContent}>
-          <Text style={styles.sectionTitle}>Admission Information</Text>
+          <Text style={styles.contentTitle}>Admission Information</Text>
           
           <View style={styles.admissionItem}>
             <View style={styles.admissionIcon}>
-              <Ionicons name="document-text" size={24} color="#2563eb" />
+              <Ionicons name="document-text" size={20} color="#1e40af" />
             </View>
             <View style={styles.admissionDetails}>
               <Text style={styles.admissionTitle}>Application Requirements</Text>
@@ -399,7 +407,7 @@ const fetchData = async () => {
           
           <View style={styles.admissionItem}>
             <View style={styles.admissionIcon}>
-              <Ionicons name="calendar" size={24} color="#2563eb" />
+              <Ionicons name="calendar" size={20} color="#1e40af" />
             </View>
             <View style={styles.admissionDetails}>
               <Text style={styles.admissionTitle}>Application Deadline</Text>
@@ -412,7 +420,7 @@ const fetchData = async () => {
           
           <View style={styles.admissionItem}>
             <View style={styles.admissionIcon}>
-              <Ionicons name="cash" size={24} color="#2563eb" />
+              <Ionicons name="cash" size={20} color="#1e40af" />
             </View>
             <View style={styles.admissionDetails}>
               <Text style={styles.admissionTitle}>Application Fee</Text>
@@ -422,16 +430,8 @@ const fetchData = async () => {
               </Text>
             </View>
           </View>
-          
-          
         </View>
       )}
-
-      {/* Compare Button */}
-      <TouchableOpacity style={styles.compareButton}>
-        <Ionicons name="swap-horizontal" size={20} color="white" />
-        <Text style={styles.compareButtonText}>Compare University</Text>
-      </TouchableOpacity>
     </ScrollView>
   );
 }
@@ -440,10 +440,7 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f8f9fa",
-    paddingHorizontal: 12,
-    paddingTop: 8,
   },
-  
   center: {
     flex: 1,
     justifyContent: "center",
@@ -462,7 +459,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
   backButton: {
-    backgroundColor: "#2563eb",
+    backgroundColor: "#1e40af",
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 8,
@@ -472,126 +469,112 @@ const styles = StyleSheet.create({
     fontSize: 16,
     fontWeight: "600",
   },
-  topBar: {
-    flexDirection: "row",
-    alignItems: "center",
-    // padding: 16,
+  headerContainer: {
+    width: "100%",
     backgroundColor: "white",
-    borderBottomWidth: 1,
-    borderBottomColor: "#e9ecef",
-  },
-  backBtn: {
-    padding: 4,
-  },
-  topBarTitle: {
-    fontSize: 18,
-    fontWeight: "600",
-    marginLeft: 16,
-    flex: 1,
-  },
-  header: {
-    flexDirection: "row",
-    // padding: 20,
-    backgroundColor: "white",
-    borderBottomWidth: 1,
-    borderBottomColor: "#e9ecef",
-  },
-  logo: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    marginRight: 16,
-  },
-  logoPlaceholder: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: "#f1f3f5",
-    justifyContent: "center",
     alignItems: "center",
-    marginRight: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e5e7eb",
   },
+  universityLogo: {
+    width: "100%",   // fills the width of the screen/container
+    height: 200,
+    borderRadius: 10,
+    // marginBottom: 16,
+    // resizeMode: "contain", // makes sure it doesn’t stretch weirdly
+  },
+
   headerContent: {
-    flex: 1,
+    // alignItems: "center",
+    width: "100%",
+    // backgroundColor: "#1E3A8A",
+    padding: 20,
+
+
   },
-  titleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    marginBottom: 6,
-  },
-  title: {
-    fontSize: 22,
+  universityName: {
+    fontSize: 24,
     fontWeight: "bold",
-    color: "#1a1a1a",
-    marginRight: 6,
+    color: "black",
+    marginBottom: 8,
+    // textAlign: "center",
   },
-  verifiedIcon: {
-    marginLeft: 4,
-  },
-  metaRow: {
+  locationContainer: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 6,
-    fontSize: 14,
+   
   },
-  location: {
+  locationText: {
     fontSize: 14,
-    color: "#666",
+    color: "black",
     marginLeft: 4,
   },
-  ratingRow: {
+  ratingContainer: {
     flexDirection: "row",
     alignItems: "center",
-    marginBottom: 6,
   },
   ratingText: {
-    fontSize: 14,
-    color: "#666",
-    marginLeft: 8,
+    fontSize: 16,
+    color: "#64748b",
+    marginLeft: 6,
   },
-  type: {
-    fontSize: 14,
-    color: "#666",
+  overviewSection: {
+    backgroundColor: "white",
+    padding: 20,
+    // marginTop: 1,
+    borderBottomWidth: 1,
+    borderBottomColor: "#e5e7eb",
+  },
+  sectionTitle: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#1e293b",
+    marginBottom: 12,
+  },
+  overviewText: {
+    fontSize: 16,
+    color: "#64748b",
+    lineHeight: 24,
   },
   actionsContainer: {
     flexDirection: "row",
     justifyContent: "space-around",
-    padding: 6,
+    padding: 16,
     backgroundColor: "white",
     borderBottomWidth: 1,
-    borderBottomColor: "#e9ecef",
+    borderBottomColor: "#e5e7eb",
   },
   actionButton: {
     alignItems: "center",
   },
-    filterRow: { flexDirection: "row", marginVertical: 16, },
-  filterChip: {
-    // backgroundColor: "#eee",
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    // borderRadius: 20,
-    marginRight: 8,
-
-  },
-  activeChip: {    
-     borderBottomColor: "#2563eb",
-    borderBottomWidth: 1,
-
- },
-  chipText: { color: "#333", fontSize: 14 },
- 
-
   actionText: {
     marginTop: 6,
     fontSize: 12,
-    color: "#2563eb",
+    color: "#1e40af",
     fontWeight: "500",
+  },
+  applyButton: {
+    backgroundColor: "#1e40af",
+    padding: 16,
+    margin: 16,
+    borderRadius: 10,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  applyButtonText: {
+    color: "white",
+    fontSize: 16,
+    fontWeight: "600",
   },
   tabContainer: {
     flexDirection: "row",
     backgroundColor: "white",
     borderBottomWidth: 1,
-    borderBottomColor: "#e9ecef",
+    borderBottomColor: "#e5e7eb",
   },
   tab: {
     flex: 1,
@@ -601,78 +584,94 @@ const styles = StyleSheet.create({
     borderBottomColor: "transparent",
   },
   activeTab: {
-    borderBottomColor: "#2563eb",
+    borderBottomColor: "#1e40af",
   },
   tabText: {
     fontSize: 16,
-    color: "#666",
+    color: "#64748b",
     fontWeight: "500",
   },
   activeTabText: {
-    color: "#2563eb",
+    color: "#1e40af",
     fontWeight: "600",
   },
   tabContent: {
     backgroundColor: "white",
-    marginBottom: 24,
+    padding: 20,
+    marginBottom: 1,
   },
-  sectionTitle: {
+  contentTitle: {
     fontSize: 20,
     fontWeight: "bold",
-    marginBottom: 10,
-    color: "#1a1a1a",
-    padding: 20,
-    paddingBottom: 0,
+    color: "#1e293b",
+    marginBottom: 16,
   },
   description: {
     fontSize: 16,
+    color: "#64748b",
     lineHeight: 24,
-    color: "#555",
     marginBottom: 20,
-    paddingHorizontal: 20,
+  },
+  statsContainer: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 16,
+  },
+  statItem: {
+    alignItems: "center",
+    flex: 1,
+  },
+  statNumber: {
+    fontSize: 20,
+    fontWeight: "bold",
+    color: "#1e40af",
+    marginBottom: 4,
+  },
+  statLabel: {
+    fontSize: 14,
+    color: "#64748b",
   },
   schoolItem: {
     borderBottomWidth: 1,
-    borderBottomColor: "#e9ecef",
+    borderBottomColor: "#e5e7eb",
+    marginBottom: 12,
   },
   schoolHeader: {
     flexDirection: "row",
     alignItems: "center",
-    padding: 16,
+    padding: 12,
   },
   schoolIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "#e6f2ff",
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: "#e0e7ff",
     justifyContent: "center",
     alignItems: "center",
-    marginRight: 16,
-  },
-  schoolInfo: {
-    flex: 1,
+    marginRight: 12,
   },
   schoolName: {
-    fontSize: 18,
+    flex: 1,
+    fontSize: 16,
     fontWeight: "600",
-    marginBottom: 4,
-    color: "#1a1a1a",
-  },
-  schoolDescription: {
-    fontSize: 14,
-    color: "#666",
-    lineHeight: 20,
+    color: "#1e293b",
   },
   programsContainer: {
-    padding: 16,
+    padding: 12,
     paddingTop: 0,
-    backgroundColor: "#f8f9fa",
+    backgroundColor: "#f8fafc",
+    borderRadius: 8,
   },
   programItem: {
-    marginBottom: 16,
+    marginBottom: 12,
     backgroundColor: "white",
     borderRadius: 8,
     overflow: "hidden",
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 1,
   },
   programHeader: {
     flexDirection: "row",
@@ -680,43 +679,42 @@ const styles = StyleSheet.create({
     padding: 12,
   },
   programIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    backgroundColor: "#e6f2ff",
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: "#e0e7ff",
     justifyContent: "center",
     alignItems: "center",
     marginRight: 12,
   },
   programName: {
     flex: 1,
-    fontSize: 16,
+    fontSize: 14,
     fontWeight: "500",
-    color: "#1a1a1a",
+    color: "#1e293b",
   },
   programDetails: {
     padding: 12,
     paddingTop: 0,
-    backgroundColor: "#f8f9fa",
+    backgroundColor: "#f8fafc",
   },
   detailItem: {
-    flexDirection: "row",
     marginBottom: 8,
   },
   detailLabel: {
-    width: 100,
     fontSize: 14,
     fontWeight: "600",
-    color: "#555",
+    color: "#475569",
+    marginBottom: 2,
   },
   detailValue: {
-    flex: 1,
     fontSize: 14,
-    color: "#666",
+    color: "#64748b",
+    lineHeight: 20,
   },
   noProgramsText: {
     textAlign: "center",
-    color: "#666",
+    color: "#64748b",
     fontStyle: "italic",
     padding: 16,
   },
@@ -726,7 +724,7 @@ const styles = StyleSheet.create({
   },
   emptyStateText: {
     fontSize: 16,
-    color: "#666",
+    color: "#64748b",
     marginTop: 12,
   },
   admissionItem: {
@@ -734,13 +732,13 @@ const styles = StyleSheet.create({
     alignItems: "flex-start",
     padding: 16,
     borderBottomWidth: 1,
-    borderBottomColor: "#e9ecef",
+    borderBottomColor: "#e5e7eb",
   },
   admissionIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    backgroundColor: "#e6f2ff",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "#e0e7ff",
     justifyContent: "center",
     alignItems: "center",
     marginRight: 16,
@@ -749,41 +747,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   admissionTitle: {
-    fontSize: 18,
+    fontSize: 16,
     fontWeight: "600",
-    marginBottom: 4,
-    color: "#1a1a1a",
+    color: "#1e293b",
+    marginBottom: 8,
   },
   admissionText: {
-    fontSize: 16,
-    color: "#555",
-    lineHeight: 22,
-  },
-  applyButton: {
-    backgroundColor: "#2563eb",
-    padding: 16,
-    margin: 16,
-    borderRadius: 25,
-    alignItems: "center",
-  },
-  applyButtonText: {
-    color: "white",
-    fontSize: 16,
-    fontWeight: "600",
-  },
-  compareButton: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: "#2563eb",
-    padding: 16,
-    margin: 16,
-    borderRadius: 8,
-  },
-  compareButtonText: {
-    color: "white",
-    fontSize: 16,
-    fontWeight: "600",
-    marginLeft: 8,
+    fontSize: 14,
+    color: "#64748b",
+    lineHeight: 20,
   },
 });
