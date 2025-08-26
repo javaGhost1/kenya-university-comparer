@@ -18,6 +18,9 @@ type University = {
   isPublic: boolean;
   rating: number;
   location: string;
+  population: number;
+  total_lecturers: number;
+  graduation_times: number;
 };
 
 export default function Compare() {
@@ -123,7 +126,13 @@ export default function Compare() {
                   Location
                 </Text>
                 <Text style={[styles.cell, styles.headerCell]}>
-                  Rating
+                  Poupulation
+                </Text>
+                <Text style={[styles.cell, styles.headerCell]}>
+                  Lecturers
+                </Text>
+                <Text style={[styles.cell, styles.headerCell]}>
+                  Graduation/yr
                 </Text>
               </View>
 
@@ -143,7 +152,10 @@ export default function Compare() {
                     {u.isPublic ? "Public" : "Private"}
                   </Text>
                   <Text style={[styles.cell, { flex: 3 }]}>{u.location}</Text>
-                  <Text style={[styles.cell, { flex: 1 }]}>{u.rating}</Text>
+                  <Text style={[styles.cell, { flex: 1 }]}>{u.population}</Text>
+                  <Text style={[styles.cell, { flex: 1 }]}>{u.total_lecturers}</Text>
+                  <Text style={[styles.cell, { flex: 1 }]}>{u.graduation_times}</Text>
+                
                 </View>
               ))}
             </View>

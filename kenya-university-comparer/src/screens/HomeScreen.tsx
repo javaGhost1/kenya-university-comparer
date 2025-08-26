@@ -2,7 +2,7 @@ import { View, Text, FlatList, StyleSheet, Image, TouchableOpacity, ScrollView, 
 // import { colors } from "../theme/colors";
 import { MaterialIcons, Ionicons, Feather } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
-
+import { useNavigation } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import { db } from "../config/firebaseConfig";
 import { collection, getDocs } from "firebase/firestore";
@@ -29,12 +29,12 @@ export default function HomeScreen() {
 //     };
 //     total: number;
 //   };
+// // };
+// type Course = {
+//   id: string;
+//   title: string;
+//   university: string;
 // };
-type Course = {
-  id: string;
-  title: string;
-  university: string;
-};
   type University = {
     id: string;
     name: string;
@@ -44,9 +44,9 @@ type Course = {
   }
   const router = useRouter();
   const [universities, setUniversities] = useState<University[]>([]);
-  const [courses, setCourses] = useState<Course[]>([]);
+  // const [courses, setCourses] = useState<Course[]>([]);
   const [loading, setLoading] = useState(true);
-
+  const navigation = useNavigation();
   // Fetch data from firestore
   useEffect(() => {
     const fetchData = async () => {
@@ -60,29 +60,6 @@ type Course = {
 
         setUniversities(uniList);
 
-          // 2. fetch nested courses
-        const coursesRef = collection(db, "courses");
-        const courseCategoriesSnap = await getDocs(coursesRef);
-
-        let allCourses: Course[] = [];
-
-        for (const categoryDoc of courseCategoriesSnap.docs) {
-          const categoryRef = collection(db, "courses", categoryDoc.id);
-          const subCourseSnap = await getDocs(categoryRef);
-
-          subCourseSnap.forEach((courseDoc) => {
-            const data = courseDoc.data();
-            console.log("Fetched course:", courseDoc.id, data); //debug
-            allCourses.push({
-              id: courseDoc.id,
-              title: data.title || courseDoc.id.replace(/_/g, " "),
-              university: data.university || categoryDoc.id.replace(/_/g, " "),
-            });
-          });
-        }
-        setCourses(allCourses);
-
-        // setCourses(courseSnap.docs.map(doc => ({id: doc.id, ...doc.data()})));
       } catch (error){
         console.error("Error fetching data:", error);
       } finally{
@@ -103,10 +80,13 @@ type Course = {
       {/* Enhanced Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
-          <View style={styles.headerIcons}>
-            <Ionicons name="school" size={24} color="white" />
-            <Text style={styles.headerLogoText}>EduKenya</Text>
-          </View>
+            <TouchableOpacity 
+      style={styles.headerIcons} 
+      onPress={() => navigation.goBack()}
+    >
+      <Ionicons name="school" size={24} color="white" />
+      <Text style={styles.headerLogoText}>EduKenya</Text>
+    </TouchableOpacity>
           <Feather name="bell" size={24} color="white" />
         </View>
         
@@ -118,7 +98,7 @@ type Course = {
         
         <View style={styles.headerStats}>
           <View style={styles.statItem}>
-            <Text style={styles.statNumber}>50+</Text>
+            <Text style={styles.statNumber}>{universities.length}</Text>
             <Text style={styles.statLabel}>Universities</Text>
           </View>
           <View style={styles.statItem}>
@@ -203,7 +183,8 @@ type Course = {
         <Text style={styles.sectionTitle}>Find Your Course</Text>
         <View style={styles.courseFinder}>
           <Text style={styles.courseFinderText}>Explore hundreds of courses across Kenyan universities</Text>
-          <TouchableOpacity style={styles.exploreButton}>
+          <TouchableOpacity style={styles.exploreButton} onPress={() => router.push("/explore")}>
+
             <Text style={styles.exploreButtonText}>Explore Courses</Text>
           </TouchableOpacity>
         </View>
@@ -218,24 +199,33 @@ type Course = {
           </TouchableOpacity>
         </View>
         <FlatList
-          data={universities}
-          keyExtractor={(item) => item.id}
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          renderItem={({ item, index }) => (
-            <TouchableOpacity style={styles.uniCard}>
-              <View style={styles.uniLogoContainer}>
-                <Image source={{ uri: item.image }} style={styles.uniLogo} />
-                {item.isVerified && (
-                  <View style={styles.verifiedIcon}>
-                    <MaterialIcons name="verified" size={12} color="white" />
-                  </View>
-                )}
+      data={universities}
+      keyExtractor={(item) => item.id}
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      renderItem={({ item, index }) => (
+        <TouchableOpacity 
+          style={styles.uniCard}
+          onPress={() => router.push(`/university/${item.id}`)} // 👈 navigate
+        >
+          <View style={styles.uniLogoContainer}>
+            <Image source={{ uri: item.image }} style={styles.uniLogo} />
+            {item.isVerified && (
+              <View style={styles.verifiedIcon}>
+                <MaterialIcons name="verified" size={12} color="white" />
               </View>
-              <Text style={[styles.uniName, { color: textColors[index % textColors.length] }]}>
-                {item.name} {item.isVerified && <MaterialIcons name="verified" size={14} color="#1A3D2D" style={styles.inlineIcon} />}
-              </Text>
-            </TouchableOpacity>
+            )}
+          </View>
+          <Text
+            style={[
+              styles.uniName,
+              { color: textColors[index % textColors.length] }
+            ]}
+          >
+            {item.name}{" "}
+          
+          </Text>
+        </TouchableOpacity>
           )}
         />
       </View>
@@ -248,15 +238,15 @@ type Course = {
             <Text style={styles.seeAllText}>See all</Text>
           </TouchableOpacity>
         </View>
-        <View style={styles.courseGrid}>
+        {/* <View style={styles.courseGrid}>
           {courses.map((course) => (
             <TouchableOpacity key={course.id} style={styles.courseCard}>
               {/* <Image source={{ uri: course.image }} style={styles.courseImage} /> */}
-              <Text style={styles.courseTitle}>{course.title}</Text>
-              <Text style={{ fontSize: 12, color: "#666" }}>{course.university}</Text>
-            </TouchableOpacity>
-          ))}
-        </View>
+              {/* <Text style={styles.courseTitle}>{course.title}</Text> */}
+              {/* <Text style={{ fontSize: 12, color: "#666" }}>{course.university}</Text> */}
+            {/* </TouchableOpacity> */}
+          {/* ))} */}
+        {/* </View> */} 
       </View>
     </ScrollView>
   );
@@ -510,7 +500,7 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   exploreButton: {
-    backgroundColor: "#1A3D2D",
+    backgroundColor: "#1E3A8A",
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 8,

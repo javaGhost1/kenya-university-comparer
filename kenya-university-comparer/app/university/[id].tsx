@@ -12,9 +12,10 @@ import {
   Linking,
   RefreshControl
 } from "react-native";
-import Header from "../../components/Header"
-import { Ionicons, MaterialIcons, FontAwesome } from "@expo/vector-icons";
-import { doc, getDoc, collection, getDocs, DocumentData } from "firebase/firestore";
+import { useNavigation } from "@react-navigation/native";
+// import Header from "../../components/Header"
+import { Ionicons, Feather, FontAwesome } from "@expo/vector-icons";
+import { doc, getDoc, collection, getDocs} from "firebase/firestore";
 import { db } from "../../src/config/firebaseConfig";
 
 type Program = {
@@ -41,7 +42,7 @@ export default function UniversityDetail() {
   const [refreshing, setRefreshing] = useState(false);
   const [activeTab, setActiveTab] = useState("overview");
   const [expandedItems, setExpandedItems] = useState<Record<string, boolean>>({});
-
+  const navigation = useNavigation();
   const renderRequirements = (requirements: any): string => {
     if (typeof requirements === 'string') {
       return requirements;
@@ -185,6 +186,20 @@ export default function UniversityDetail() {
         <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
       }
     >
+       <View style={styles.header}>
+              <View style={styles.headerTop}>
+                        <TouchableOpacity 
+      style={styles.headerIcons} 
+      onPress={() => navigation.goBack()}
+    >
+      <Ionicons name="school" size={24} color="white" />
+      <Text style={styles.headerLogoText}>EduKenya</Text>
+    </TouchableOpacity>
+                        <Feather name="bell" size={24} color="white" />
+                      </View>
+             
+             
+       </View>
       {/* Header with University Image - Reference style from image */}
       <View style={styles.headerContainer}>
         <Image 
@@ -219,7 +234,7 @@ export default function UniversityDetail() {
       <View style={styles.actionsContainer}>
         <TouchableOpacity style={styles.actionButton} onPress={handleWebsite}>
           <Ionicons name="globe-outline" size={22} color="#1e40af" />
-          <Text style={styles.actionText}>{university.website}</Text>
+          <Text style={styles.actionText}>{university.website.replace(/^https?:\/\//, '')}</Text>
         </TouchableOpacity>
         
         <TouchableOpacity style={styles.actionButton} onPress={handleEmail}>
@@ -236,7 +251,16 @@ export default function UniversityDetail() {
       </View>
 
       {/* Apply Button */}
-      <TouchableOpacity style={styles.applyButton}>
+      <TouchableOpacity 
+      style={styles.applyButton}
+      onPress={() => {
+        if (university.website) {
+          Linking.openURL(university.website).catch(err =>
+            console.error("Failed to open URL:", err)
+          );
+        }
+      }}
+      >
         <Text style={styles.applyButtonText}>Apply Now</Text>
       </TouchableOpacity>
 
@@ -280,15 +304,15 @@ export default function UniversityDetail() {
           
           <View style={styles.statsContainer}>
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>50+</Text>
+              <Text style={styles.statNumber}>{schools.reduce((total, school) => total + school.programs.length, 0)}</Text>
               <Text style={styles.statLabel}>Programs</Text>
             </View>
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>10,000+</Text>
+              <Text style={styles.statNumber}>{university?.population || "N/A"}+</Text>
               <Text style={styles.statLabel}>Students</Text>
             </View>
             <View style={styles.statItem}>
-              <Text style={styles.statNumber}>200+</Text>
+              <Text style={styles.statNumber}>{schools.length}</Text>
               <Text style={styles.statLabel}>Faculty</Text>
             </View>
           </View>
@@ -440,6 +464,32 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "#f8f9fa",
+  },
+    header: {
+    backgroundColor: "#1E3A8A",
+
+    padding: 20,
+    // borderBottomLeftRadius: 20,
+    borderBottomRightRadius: 20,
+  },
+  headerTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    // marginBottom: 20,
+  },
+  headerIcons: { flexDirection: "row", alignItems: "center" },
+  headerLogoText: {
+    color: "white",
+    fontSize: 18,
+    fontWeight: "700",
+    marginLeft: 8,
+  },
+  headerTitle: { fontSize: 22, fontWeight: "700", color: "white" },
+  subTitle: {
+    fontSize: 14,
+    color: "rgba(255, 255, 255, 0.8)",
+    marginVertical: 10,
+    lineHeight: 20,
   },
   center: {
     flex: 1,
