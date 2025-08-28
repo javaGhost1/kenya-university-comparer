@@ -1,6 +1,5 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "expo-router";
-import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialIcons, Feather } from "@expo/vector-icons";
 import { View, Text, ScrollView, TextInput, Image, TouchableOpacity, StyleSheet, Platform } from "react-native";
 import { db } from "../config/firebaseConfig";
@@ -75,7 +74,7 @@ export default function Search() {
                   <Feather name="bell" size={24} color="white" />
                 </View>
         <Text style={styles.headerTitle}>2025 Best Value Universities in Kenya</Text>
-        <Text style={styles.subTitle}>Explore the best schools in your area based on rigorous analysis of key statistics and millions of reviews from students and parents using data from the Kenya. Department of Education. </Text>
+        <Text style={styles.subTitle}>Explore the best schools in your area based on rigorous analysis of key statistics and millions of reviews from students and parents using data from the Kenya Minitry of Education. </Text>
        {/* Search Bar */}
         <TextInput
           style={styles.search}

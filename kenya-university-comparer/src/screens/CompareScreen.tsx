@@ -7,9 +7,6 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Platform,
-  Dimensions,
-  Alert,
 } from "react-native";
 import { db } from "../config/firebaseConfig";
 import { collection, getDocs } from "firebase/firestore";
@@ -25,39 +22,20 @@ type University = {
   graduation_times: number;
 };
 
-const { width } = Dimensions.get("window");
-
 export default function Compare() {
   const [universities, setUniversities] = useState<University[]>([]);
   const [filtered, setFiltered] = useState<University[]>([]);
   const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<University[]>([]);
-  const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
-      try {
-        const querySnapshot = await getDocs(collection(db, "universities"));
-        const uniList: University[] = [];
-        querySnapshot.forEach((doc) => {
-          const data = doc.data();
-          uniList.push({
-            id: doc.id,
-            name: data.name || "Unknown",
-            isPublic: data.isPublic ?? false,
-            rating: data.rating ?? 0,
-            location: data.location || "N/A",
-            population: data.population ?? 0,
-            total_lecturers: data.total_lecturers ?? 0,
-            graduation_times: data.graduation_times ?? 0,
-          });
-        });
-
-        setUniversities(uniList);
-      } catch (error) {
-        console.error("Error fetching universities:", error);
-        Alert.alert("Error", "Failed to load universities. Please try again.");
-      }
+      const querySnapshot = await getDocs(collection(db, "universities"));
+      const uniList: University[] = [];
+      querySnapshot.forEach((doc) => {
+        uniList.push({ id: doc.id, ...doc.data() } as University);
+      });
+      setUniversities(uniList);
     };
     fetchData();
   }, []);
@@ -75,44 +53,19 @@ export default function Compare() {
   };
 
   const addToCompare = (uni: University) => {
-    if (selected.length >= 4) {
-      Alert.alert("Maximum Reached", "You can compare up to 4 universities at once.");
-      return;
-    }
-    
     if (!selected.some((s) => s.id === uni.id)) {
       setSelected([...selected, uni]);
     }
     setSearch("");
     setFiltered([]);
-    setIsSearchFocused(false);
   };
 
   const removeFromCompare = (id: string) => {
     setSelected(selected.filter((s) => s.id !== id));
   };
 
-  const clearAll = () => {
-    if (selected.length > 0) {
-      Alert.alert(
-        "Clear All",
-        "Are you sure you want to remove all universities from comparison?",
-        [
-          { text: "Cancel", style: "cancel" },
-          { text: "Clear All", onPress: () => setSelected([]) }
-        ]
-      );
-    }
-  };
-
-  // Format large numbers with commas
-    const formatNumber = (num?: number) => {
-      if (num == null || isNaN(num)) return "-";
-      return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
-    };
-
   return (
-    <View style={styles.container}>
+    <ScrollView style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
@@ -124,318 +77,160 @@ export default function Compare() {
         </View>
         <Text style={styles.headerTitle}>Compare Universities</Text>
         <Text style={styles.subTitle}>
-          Search and add up to 4 universities to compare side by side.
+          Search and add universities below to compare side by side.
         </Text>
 
-        {/* Search */}
-        <View style={[styles.searchContainer, isSearchFocused && styles.searchFocused]}>
-          <Ionicons name="search" size={20} color="#64748b" style={styles.searchIcon} />
-          <TextInput
-            style={styles.search}
-            placeholder="Search universities"
-            placeholderTextColor="#64748b"
-            value={search}
-            onChangeText={handleSearch}
-            onFocus={() => setIsSearchFocused(true)}
-            onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
-          />
-          {search.length > 0 && (
-            <TouchableOpacity onPress={() => handleSearch("")}>
-              <Ionicons name="close-circle" size={20} color="#64748b" />
-            </TouchableOpacity>
-          )}
-        </View>
+        <TextInput
+          style={styles.search}
+          placeholder="Search universities"
+          value={search}
+          onChangeText={handleSearch}
+        />
       </View>
 
       {/* Search results */}
       {filtered.length > 0 && (
-        <View style={styles.resultsContainer}>
-          <ScrollView 
-            style={styles.resultsScroll}
-            keyboardShouldPersistTaps="handled"
-          >
-            {filtered.map((u) => (
-              <TouchableOpacity
-                key={u.id}
-                style={styles.resultItem}
-                onPress={() => addToCompare(u)}
-              >
-                <Text style={styles.resultText}>{u.name}</Text>
-                <Ionicons name="add-circle" size={20} color="#1E3A8A" />
-              </TouchableOpacity>
-            ))}
-          </ScrollView>
+        <View>
+          {filtered.map((u) => (
+            <TouchableOpacity
+              key={u.id}
+              style={styles.resultItem}
+              onPress={() => addToCompare(u)}
+            >
+              <Text>{u.name}</Text>
+            </TouchableOpacity>
+          ))}
         </View>
       )}
 
-      {/* Selected universities count */}
+      {/* Comparison Cards */}
       {selected.length > 0 && (
-        <View style={styles.selectedHeader}>
-          <Text style={styles.selectedCount}>
-            Comparing {selected.length} university{selected.length !== 1 ? 'ies' : ''}
-          </Text>
-          <TouchableOpacity onPress={clearAll}>
-            <Text style={styles.clearAllText}>Clear All</Text>
-          </TouchableOpacity>
-        </View>
-      )}
-
-      {/* Comparison Table */}
-      {selected.length > 0 ? (
-        <View style={styles.tableWrapper}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={true}>
-            <View>
-              {/* Table Header */}
-              <View style={[styles.row, styles.headerRow]}>
-                <View style={[styles.cell, styles.headerCell, {width: 80}]}>
-                  <Text style={styles.headerCellText}>Remove</Text>
-                </View>
-                <View style={[styles.cell, styles.headerCell, {width: 180}]}>
-                  <Text style={styles.headerCellText}>Name</Text>
-                </View>
-                <View style={[styles.cell, styles.headerCell, {width: 100}]}>
-                  <Text style={styles.headerCellText}>Type</Text>
-                </View>
-                <View style={[styles.cell, styles.headerCell, {width: 150}]}>
-                  <Text style={styles.headerCellText}>Location</Text>
-                </View>
-                <View style={[styles.cell, styles.headerCell, {width: 120}]}>
-                  <Text style={styles.headerCellText}>Population</Text>
-                </View>
-                <View style={[styles.cell, styles.headerCell, {width: 120}]}>
-                  <Text style={styles.headerCellText}>Lecturers</Text>
-                </View>
-                <View style={[styles.cell, styles.headerCell, {width: 140}]}>
-                  <Text style={styles.headerCellText}>Graduation/yr</Text>
-                </View>
+        <View style={styles.cardList}>
+          {selected.map((u) => (
+            <View key={u.id} style={styles.card}>
+              {/* Header Row */}
+              <View style={styles.cardHeader}>
+                <Text style={styles.cardTitle}>{u.name}</Text>
+                <TouchableOpacity onPress={() => removeFromCompare(u.id)}>
+                  <Text style={styles.removeText}>✕</Text>
+                </TouchableOpacity>
               </View>
 
-              {/* Table Rows */}
-              {selected.map((u) => (
-                <View key={u.id} style={styles.row}>
-                  {/* Remove Button */}
-                  <View style={[styles.cell, {width: 70, justifyContent: 'center'}]}>
-                    <TouchableOpacity
-                      style={styles.removeButton}
-                      onPress={() => removeFromCompare(u.id)}
-                    >
-                      <Ionicons name="close-circle" size={24} color="#b91c1c" />
-                    </TouchableOpacity>
-                  </View>
+              {/* Badge */}
+              <View
+                style={[
+                  styles.badge,
+                  { backgroundColor: u.isPublic ? "#16a34a" : "#f97316" },
+                ]}
+              >
+                <Text style={styles.badgeText}>
+                  {u.isPublic ? "Public" : "Private"}
+                </Text>
+              </View>
 
-                  <View style={[styles.cell, {width: 180}]}>
-                    <Text style={styles.dataText} numberOfLines={2}>{u.name}</Text>
-                  </View>
-                  <View style={[styles.cell, {width: 100}]}>
-                    <Text style={styles.dataText}>{u.isPublic ? "Public" : "Private"}</Text>
-                  </View>
-                  <View style={[styles.cell, {width: 150}]}>
-                    <Text style={styles.dataText}>{u.location}</Text>
-                  </View>
-                  <View style={[styles.cell, {width: 120}]}>
-                    <Text style={styles.dataText}>{formatNumber(u.population)}</Text>
-                  </View>
-                  <View style={[styles.cell, {width: 120}]}>
-                    <Text style={styles.dataText}>{formatNumber(u.total_lecturers)}</Text>
-                  </View>
-                  <View style={[styles.cell, {width: 140}]}>
-                    <Text style={styles.dataText}>{formatNumber(u.graduation_times)}</Text>
-                  </View>
-                </View>
-              ))}
+              {/* Info */}
+              <View style={styles.infoGroup}>
+                <Text style={styles.label}>📍 Location</Text>
+                <Text style={styles.value}>{u.location}</Text>
+              </View>
+
+              <View style={styles.infoGroup}>
+                <Text style={styles.label}>👥 Population</Text>
+                <Text style={styles.value}>
+                  {u.population.toLocaleString()}
+                </Text>
+              </View>
+
+              <View style={styles.infoGroup}>
+                <Text style={styles.label}>👩‍🏫 Lecturers</Text>
+                <Text style={styles.value}>
+                  {u.total_lecturers.toLocaleString()}
+                </Text>
+              </View>
+
+              <View style={styles.infoGroup}>
+                <Text style={styles.label}>🎓 Graduations / year</Text>
+                <Text style={styles.value}>{u.graduation_times}</Text>
+              </View>
             </View>
-          </ScrollView>
-        </View>
-      ) : (
-        <View style={styles.placeholderContainer}>
-          <Ionicons name="options" size={60} color="#cbd5e1" />
-          <Text style={styles.placeholderText}>
-            Search for universities above to start comparing
-          </Text>
+          ))}
         </View>
       )}
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { 
-    flex: 1, 
-    backgroundColor: "#f8fafc" 
-  },
+  container: { backgroundColor: "#e5e5e5" },
   header: {
     backgroundColor: "#1E3A8A",
+    minHeight: 220,
     paddingVertical: 35,
     padding: 20,
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
-    elevation: 5,
   },
   headerTop: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 20,
-    alignItems: "center",
   },
-  headerIcons: { 
-    flexDirection: "row", 
-    alignItems: "center" 
-  },
+  headerIcons: { flexDirection: "row", alignItems: "center" },
   headerLogoText: {
     color: "white",
     fontSize: 18,
     fontWeight: "700",
     marginLeft: 8,
   },
-  headerTitle: { 
-    fontSize: 24, 
-    fontWeight: "700", 
-    color: "white",
-    marginBottom: 5,
-  },
+  headerTitle: { fontSize: 22, fontWeight: "700", color: "white" },
   subTitle: {
     fontSize: 14,
-    color: "rgba(255, 255, 255, 0.9)",
-    marginBottom: 15,
+    color: "rgba(255, 255, 255, 0.8)",
+    marginVertical: 10,
     lineHeight: 20,
   },
-  searchContainer: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: "white",
-    borderRadius: 12,
-    paddingHorizontal: 15,
-    height: 50,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.1,
-    shadowRadius: 2,
-    elevation: 2,
-  },
-  searchFocused: {
-    borderWidth: 1,
-    borderColor: "#1E3A8A",
-  },
-  searchIcon: {
-    marginRight: 10,
-  },
   search: {
-    flex: 1,
-    fontSize: 16,
-    color: "#0f172a",
-    paddingVertical: 0,
-  },
-  resultsContainer: {
-    position: "absolute",
-    top: 220,
-    left: 20,
-    right: 20,
     backgroundColor: "white",
-    borderRadius: 12,
-    maxHeight: 200,
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.15,
-    shadowRadius: 5,
-    elevation: 5,
-    zIndex: 10,
-  },
-  resultsScroll: {
-    borderRadius: 12,
+    borderRadius: 10,
+    padding: 12,
+    fontSize: 16,
+    marginTop: 10,
   },
   resultItem: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    padding: 15,
-    borderBottomWidth: 1,
-    borderBottomColor: "#f1f5f9",
+    padding: 10,
+    backgroundColor: "white",
+    marginBottom: 6,
+    borderRadius: 6,
+    elevation: 1,
   },
-  resultText: {
-    fontSize: 15,
-    color: "#334155",
-    flex: 1,
-    marginRight: 10,
-  },
-  selectedHeader: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingHorizontal: 20,
-    paddingVertical: 15,
-    backgroundColor: "#eff6ff",
-    marginHorizontal: 20,
-    marginTop: 20,
-    borderRadius: 10,
-  },
-  selectedCount: {
-    fontSize: 16,
-    fontWeight: "600",
-    color: "#1E3A8A",
-  },
-  clearAllText: {
-    fontSize: 14,
-    color: "#ef4444",
-    fontWeight: "500",
-  },
-  tableWrapper: {
-    flex: 1,
-    marginTop: 20,
-    borderRadius: 8,
+  cardList: { marginTop: 20, padding: 10 },
+  card: {
     backgroundColor: "#fff",
-    marginHorizontal: 10,
-    elevation: 3,
+    borderRadius: 12,
+    padding: 16,
+    marginBottom: 15,
     shadowColor: "#000",
-    shadowOffset: { width: 0, height: 1 },
-    shadowOpacity: 0.2,
-    shadowRadius: 2,
-    overflow: 'hidden',
+    shadowOpacity: 0.08,
+    shadowOffset: { width: 0, height: 3 },
+    shadowRadius: 6,
+    elevation: 2,
   },
-  row: {
+  cardHeader: {
     flexDirection: "row",
-    borderBottomWidth: 1,
-    borderBottomColor: "#e2e8f0",
+    justifyContent: "space-between",
+    marginBottom: 10,
   },
-  headerRow: {
-    backgroundColor: "#1E3A8A",
+  cardTitle: { fontSize: 18, fontWeight: "700", color: "#1E3A8A" },
+  removeText: { color: "#b91c1c", fontSize: 16, fontWeight: "700" },
+  badge: {
+    alignSelf: "flex-start",
+    paddingVertical: 4,
+    paddingHorizontal: 10,
+    borderRadius: 12,
+    marginBottom: 12,
   },
-  cell: {
-    padding: 12,
-    justifyContent: 'center',
-    minHeight: 60,
-  },
-  headerCell: {
-    paddingVertical: 15,
-  },
-  headerCellText: {
-    color: "white",
-    fontWeight: "700",
-    textAlign: 'center',
-  },
-  dataText: {
-    textAlign: 'center',
-    color: "#334155",
-    fontSize: 14,
-  },
-  removeButton: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  placeholderContainer: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 40,
-  },
-  placeholderText: {
-    marginTop: 20,
-    fontSize: 16,
-    color: "#64748b",
-    textAlign: "center",
-    lineHeight: 24,
-  },
+  badgeText: { color: "white", fontSize: 12, fontWeight: "600" },
+  infoGroup: { marginBottom: 8 },
+  label: { fontSize: 14, color: "#6b7280" },
+  value: { fontSize: 16, fontWeight: "600", color: "#111" },
 });
