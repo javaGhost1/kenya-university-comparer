@@ -178,6 +178,13 @@ export default function HomeScreen() {
             <Text style={styles.cardSubtitle}>Accreditation 60%</Text>
           </View>
         </View>
+        <View style={styles.uniCompare}>
+         
+          <TouchableOpacity style={styles.exploreButton} onPress={() => router.push("/compare")}>
+
+            <Text style={styles.exploreButtonText}>Compare Universities</Text>
+          </TouchableOpacity>
+        </View>
       </View>
 
       {/* Course Finder - Simplified */}
@@ -485,6 +492,9 @@ const styles = StyleSheet.create({
     marginHorizontal: 8,
     color: "#1A3D2D" 
   },
+  uniCompare: {
+    padding: 24,
+  },
   courseFinder: {
     backgroundColor: "white",
     borderRadius: 16,
@@ -511,6 +521,7 @@ const styles = StyleSheet.create({
   exploreButtonText: {
     color: 'white',
     fontWeight: '600',
+    textAlign: "center",
   },
   // Universities
   uniCard: {

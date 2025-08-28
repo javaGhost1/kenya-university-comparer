@@ -117,10 +117,10 @@ export default function Compare() {
               </View>
 
               {/* Badge */}
-              <View
+               <View
                 style={[
                   styles.badge,
-                  { backgroundColor: u.isPublic ? "#16a34a" : "#f97316" },
+                  { backgroundColor: u.isPublic ? "#22c55e" : "#f97316" }, // green vs orange
                 ]}
               >
                 <Text style={styles.badgeText}>
