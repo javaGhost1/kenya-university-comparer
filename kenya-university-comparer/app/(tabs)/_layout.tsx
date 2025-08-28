@@ -1,9 +1,10 @@
 import { Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { View } from "react-native-reanimated/lib/typescript/Animated";
+import { SafeAreaProvider  } from "react-native-safe-area-context";
 
 export default function TabsLayout() {
   return (
+    <SafeAreaProvider>
     <Tabs 
     screenOptions={{ 
       headerShown: false, 
@@ -12,10 +13,8 @@ export default function TabsLayout() {
       tabBarStyle: {
         backgroundColor: "#f9fafb", // Almost white (light gray/neutral)
           // borderTopWidth: 1,
-          // borderTopColor: "#e5e7eb", // soft border
-          height: 72,
-          paddingBottom: 6,
-          paddingTop: 6,
+          borderTopColor: "#e5e7eb", // soft border
+          
       },
        }}>
       <Tabs.Screen
@@ -55,5 +54,6 @@ export default function TabsLayout() {
         }}
       />
     </Tabs>
+    </SafeAreaProvider>
   );
 }

@@ -3,6 +3,7 @@ import { View, Text, FlatList, StyleSheet, Image, TouchableOpacity, ScrollView, 
 import { MaterialIcons, Ionicons, Feather } from "@expo/vector-icons";
 import { useEffect, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { useRouter } from "expo-router";
 import { db } from "../config/firebaseConfig";
 import { collection, getDocs } from "firebase/firestore";
@@ -76,7 +77,8 @@ export default function HomeScreen() {
     );
   }
   return (
-    <ScrollView style={styles.container} contentContainerStyle={{ paddingBottom: 50 }}>
+    
+    <ScrollView style={styles.container}>
       {/* Enhanced Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
@@ -261,6 +263,7 @@ const styles = StyleSheet.create({
   header: {
     backgroundColor: "#1E3A8A",
     minHeight: 240,
+    paddingVertical: 35,
     padding: 20,
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,

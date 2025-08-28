@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
   },
     header: {
     backgroundColor: "#1E3A8A",
-
+    paddingTop: 35,
     padding: 20,
     // borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,
@@ -538,8 +538,7 @@ const styles = StyleSheet.create({
     // alignItems: "center",
     width: "100%",
     // backgroundColor: "#1E3A8A",
-    padding: 20,
-
+    padding: 24,
 
   },
   universityName: {
@@ -552,6 +551,7 @@ const styles = StyleSheet.create({
   locationContainer: {
     flexDirection: "row",
     alignItems: "center",
+    marginBottom: 6,
    
   },
   locationText: {

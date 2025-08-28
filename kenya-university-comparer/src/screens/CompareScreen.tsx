@@ -8,6 +8,8 @@ import {
   TouchableOpacity,
   StyleSheet,
   Platform,
+  Dimensions,
+  Alert,
 } from "react-native";
 import { db } from "../config/firebaseConfig";
 import { collection, getDocs } from "firebase/firestore";
@@ -23,20 +25,39 @@ type University = {
   graduation_times: number;
 };
 
+const { width } = Dimensions.get("window");
+
 export default function Compare() {
   const [universities, setUniversities] = useState<University[]>([]);
   const [filtered, setFiltered] = useState<University[]>([]);
   const [search, setSearch] = useState("");
-  const [selected, setSelected] = useState<University[]>([]); // compare list
+  const [selected, setSelected] = useState<University[]>([]);
+  const [isSearchFocused, setIsSearchFocused] = useState(false);
 
   useEffect(() => {
     const fetchData = async () => {
-      const querySnapshot = await getDocs(collection(db, "universities"));
-      const uniList: University[] = [];
-      querySnapshot.forEach((doc) => {
-        uniList.push({ id: doc.id, ...doc.data() } as University);
-      });
-      setUniversities(uniList);
+      try {
+        const querySnapshot = await getDocs(collection(db, "universities"));
+        const uniList: University[] = [];
+        querySnapshot.forEach((doc) => {
+          const data = doc.data();
+          uniList.push({
+            id: doc.id,
+            name: data.name || "Unknown",
+            isPublic: data.isPublic ?? false,
+            rating: data.rating ?? 0,
+            location: data.location || "N/A",
+            population: data.population ?? 0,
+            total_lecturers: data.total_lecturers ?? 0,
+            graduation_times: data.graduation_times ?? 0,
+          });
+        });
+
+        setUniversities(uniList);
+      } catch (error) {
+        console.error("Error fetching universities:", error);
+        Alert.alert("Error", "Failed to load universities. Please try again.");
+      }
     };
     fetchData();
   }, []);
@@ -54,20 +75,44 @@ export default function Compare() {
   };
 
   const addToCompare = (uni: University) => {
+    if (selected.length >= 4) {
+      Alert.alert("Maximum Reached", "You can compare up to 4 universities at once.");
+      return;
+    }
+    
     if (!selected.some((s) => s.id === uni.id)) {
       setSelected([...selected, uni]);
     }
-    // Clear search + hide filtered results
     setSearch("");
     setFiltered([]);
+    setIsSearchFocused(false);
   };
 
   const removeFromCompare = (id: string) => {
     setSelected(selected.filter((s) => s.id !== id));
   };
 
+  const clearAll = () => {
+    if (selected.length > 0) {
+      Alert.alert(
+        "Clear All",
+        "Are you sure you want to remove all universities from comparison?",
+        [
+          { text: "Cancel", style: "cancel" },
+          { text: "Clear All", onPress: () => setSelected([]) }
+        ]
+      );
+    }
+  };
+
+  // Format large numbers with commas
+    const formatNumber = (num?: number) => {
+      if (num == null || isNaN(num)) return "-";
+      return num.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+    };
+
   return (
-    <ScrollView style={styles.container}>
+    <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
         <View style={styles.headerTop}>
@@ -79,171 +124,318 @@ export default function Compare() {
         </View>
         <Text style={styles.headerTitle}>Compare Universities</Text>
         <Text style={styles.subTitle}>
-          Search and add universities below to compare side by side.
+          Search and add up to 4 universities to compare side by side.
         </Text>
 
         {/* Search */}
-        <TextInput
-          style={styles.search}
-          placeholder="Search universities"
-          value={search}
-          onChangeText={handleSearch}
-        />
+        <View style={[styles.searchContainer, isSearchFocused && styles.searchFocused]}>
+          <Ionicons name="search" size={20} color="#64748b" style={styles.searchIcon} />
+          <TextInput
+            style={styles.search}
+            placeholder="Search universities"
+            placeholderTextColor="#64748b"
+            value={search}
+            onChangeText={handleSearch}
+            onFocus={() => setIsSearchFocused(true)}
+            onBlur={() => setTimeout(() => setIsSearchFocused(false), 200)}
+          />
+          {search.length > 0 && (
+            <TouchableOpacity onPress={() => handleSearch("")}>
+              <Ionicons name="close-circle" size={20} color="#64748b" />
+            </TouchableOpacity>
+          )}
+        </View>
       </View>
 
       {/* Search results */}
       {filtered.length > 0 && (
-        <View>
-          {filtered.map((u) => (
-            <TouchableOpacity
-              key={u.id}
-              style={styles.resultItem}
-              onPress={() => addToCompare(u)}
-            >
-              <Text>{u.name}</Text>
-            </TouchableOpacity>
-          ))}
+        <View style={styles.resultsContainer}>
+          <ScrollView 
+            style={styles.resultsScroll}
+            keyboardShouldPersistTaps="handled"
+          >
+            {filtered.map((u) => (
+              <TouchableOpacity
+                key={u.id}
+                style={styles.resultItem}
+                onPress={() => addToCompare(u)}
+              >
+                <Text style={styles.resultText}>{u.name}</Text>
+                <Ionicons name="add-circle" size={20} color="#1E3A8A" />
+              </TouchableOpacity>
+            ))}
+          </ScrollView>
+        </View>
+      )}
+
+      {/* Selected universities count */}
+      {selected.length > 0 && (
+        <View style={styles.selectedHeader}>
+          <Text style={styles.selectedCount}>
+            Comparing {selected.length} university{selected.length !== 1 ? 'ies' : ''}
+          </Text>
+          <TouchableOpacity onPress={clearAll}>
+            <Text style={styles.clearAllText}>Clear All</Text>
+          </TouchableOpacity>
         </View>
       )}
 
       {/* Comparison Table */}
-      {selected.length > 0 && (
-        <View style={styles.tableContainer}>
-          <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+      {selected.length > 0 ? (
+        <View style={styles.tableWrapper}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={true}>
             <View>
               {/* Table Header */}
               <View style={[styles.row, styles.headerRow]}>
-                <Text style={[styles.cell, styles.headerCell]}>
-                  Remove
-                </Text>
-                <Text style={[styles.cell, styles.headerCell]}>
-                  Name
-                </Text>
-                <Text style={[styles.cell, styles.headerCell]}>
-                  Type
-                </Text>
-                <Text style={[styles.cell, styles.headerCell]}>
-                  Location
-                </Text>
-                <Text style={[styles.cell, styles.headerCell]}>
-                  Poupulation
-                </Text>
-                <Text style={[styles.cell, styles.headerCell]}>
-                  Lecturers
-                </Text>
-                <Text style={[styles.cell, styles.headerCell]}>
-                  Graduation/yr
-                </Text>
+                <View style={[styles.cell, styles.headerCell, {width: 80}]}>
+                  <Text style={styles.headerCellText}>Remove</Text>
+                </View>
+                <View style={[styles.cell, styles.headerCell, {width: 180}]}>
+                  <Text style={styles.headerCellText}>Name</Text>
+                </View>
+                <View style={[styles.cell, styles.headerCell, {width: 100}]}>
+                  <Text style={styles.headerCellText}>Type</Text>
+                </View>
+                <View style={[styles.cell, styles.headerCell, {width: 150}]}>
+                  <Text style={styles.headerCellText}>Location</Text>
+                </View>
+                <View style={[styles.cell, styles.headerCell, {width: 120}]}>
+                  <Text style={styles.headerCellText}>Population</Text>
+                </View>
+                <View style={[styles.cell, styles.headerCell, {width: 120}]}>
+                  <Text style={styles.headerCellText}>Lecturers</Text>
+                </View>
+                <View style={[styles.cell, styles.headerCell, {width: 140}]}>
+                  <Text style={styles.headerCellText}>Graduation/yr</Text>
+                </View>
               </View>
 
               {/* Table Rows */}
               {selected.map((u) => (
                 <View key={u.id} style={styles.row}>
                   {/* Remove Button */}
-                  <TouchableOpacity
-                    style={[styles.cell, styles.removeCell, { flex: 1 }]}
-                    onPress={() => removeFromCompare(u.id)}
-                  >
-                    <Text style={styles.removeText}>✕</Text>
-                  </TouchableOpacity>
+                  <View style={[styles.cell, {width: 70, justifyContent: 'center'}]}>
+                    <TouchableOpacity
+                      style={styles.removeButton}
+                      onPress={() => removeFromCompare(u.id)}
+                    >
+                      <Ionicons name="close-circle" size={24} color="#b91c1c" />
+                    </TouchableOpacity>
+                  </View>
 
-                  <Text style={[styles.cell, { flex: 3 }]}>{u.name}</Text>
-                  <Text style={[styles.cell, { flex: 2 }]}>
-                    {u.isPublic ? "Public" : "Private"}
-                  </Text>
-                  <Text style={[styles.cell, { flex: 3 }]}>{u.location}</Text>
-                  <Text style={[styles.cell, { flex: 1 }]}>{u.population}</Text>
-                  <Text style={[styles.cell, { flex: 1 }]}>{u.total_lecturers}</Text>
-                  <Text style={[styles.cell, { flex: 1 }]}>{u.graduation_times}</Text>
-                
+                  <View style={[styles.cell, {width: 180}]}>
+                    <Text style={styles.dataText} numberOfLines={2}>{u.name}</Text>
+                  </View>
+                  <View style={[styles.cell, {width: 100}]}>
+                    <Text style={styles.dataText}>{u.isPublic ? "Public" : "Private"}</Text>
+                  </View>
+                  <View style={[styles.cell, {width: 150}]}>
+                    <Text style={styles.dataText}>{u.location}</Text>
+                  </View>
+                  <View style={[styles.cell, {width: 120}]}>
+                    <Text style={styles.dataText}>{formatNumber(u.population)}</Text>
+                  </View>
+                  <View style={[styles.cell, {width: 120}]}>
+                    <Text style={styles.dataText}>{formatNumber(u.total_lecturers)}</Text>
+                  </View>
+                  <View style={[styles.cell, {width: 140}]}>
+                    <Text style={styles.dataText}>{formatNumber(u.graduation_times)}</Text>
+                  </View>
                 </View>
               ))}
             </View>
           </ScrollView>
         </View>
+      ) : (
+        <View style={styles.placeholderContainer}>
+          <Ionicons name="options" size={60} color="#cbd5e1" />
+          <Text style={styles.placeholderText}>
+            Search for universities above to start comparing
+          </Text>
+        </View>
       )}
-    </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: "#e5e5e5" },
+  container: { 
+    flex: 1, 
+    backgroundColor: "#f8fafc" 
+  },
   header: {
     backgroundColor: "#1E3A8A",
-    minHeight: 220,
+    paddingVertical: 35,
     padding: 20,
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    elevation: 5,
   },
   headerTop: {
     flexDirection: "row",
     justifyContent: "space-between",
     marginBottom: 20,
+    alignItems: "center",
   },
-  headerIcons: { flexDirection: "row", alignItems: "center" },
+  headerIcons: { 
+    flexDirection: "row", 
+    alignItems: "center" 
+  },
   headerLogoText: {
     color: "white",
     fontSize: 18,
     fontWeight: "700",
     marginLeft: 8,
   },
-  headerTitle: { fontSize: 22, fontWeight: "700", color: "white" },
+  headerTitle: { 
+    fontSize: 24, 
+    fontWeight: "700", 
+    color: "white",
+    marginBottom: 5,
+  },
   subTitle: {
     fontSize: 14,
-    color: "rgba(255, 255, 255, 0.8)",
-    marginVertical: 10,
+    color: "rgba(255, 255, 255, 0.9)",
+    marginBottom: 15,
     lineHeight: 20,
   },
-  search: {
+  searchContainer: {
+    flexDirection: "row",
+    alignItems: "center",
     backgroundColor: "white",
-    borderRadius: 10,
-    padding: 12,
+    borderRadius: 12,
+    paddingHorizontal: 15,
+    height: 50,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  searchFocused: {
+    borderWidth: 1,
+    borderColor: "#1E3A8A",
+  },
+  searchIcon: {
+    marginRight: 10,
+  },
+  search: {
+    flex: 1,
     fontSize: 16,
-    marginTop: 10,
+    color: "#0f172a",
+    paddingVertical: 0,
+  },
+  resultsContainer: {
+    position: "absolute",
+    top: 220,
+    left: 20,
+    right: 20,
+    backgroundColor: "white",
+    borderRadius: 12,
+    maxHeight: 200,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 5,
+    elevation: 5,
+    zIndex: 10,
+  },
+  resultsScroll: {
+    borderRadius: 12,
   },
   resultItem: {
-    padding: 10,
-    backgroundColor: "white",
-    marginBottom: 6,
-    borderRadius: 6,
-    elevation: 1,
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    padding: 15,
+    borderBottomWidth: 1,
+    borderBottomColor: "#f1f5f9",
   },
-  tableContainer: {
+  resultText: {
+    fontSize: 15,
+    color: "#334155",
+    flex: 1,
+    marginRight: 10,
+  },
+  selectedHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingHorizontal: 20,
+    paddingVertical: 15,
+    backgroundColor: "#eff6ff",
+    marginHorizontal: 20,
+    marginTop: 20,
+    borderRadius: 10,
+  },
+  selectedCount: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: "#1E3A8A",
+  },
+  clearAllText: {
+    fontSize: 14,
+    color: "#ef4444",
+    fontWeight: "500",
+  },
+  tableWrapper: {
+    flex: 1,
     marginTop: 20,
     borderRadius: 8,
     backgroundColor: "#fff",
-    padding: 10,
+    marginHorizontal: 10,
     elevation: 3,
+    shadowColor: "#000",
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.2,
+    shadowRadius: 2,
+    overflow: 'hidden',
   },
   row: {
     flexDirection: "row",
-    marginBottom: 10,
-  },
-  cell: {
-    textAlign: "center",
-    padding: 8,
-    borderWidth: 1,
-    borderColor: "#ddd",
+    borderBottomWidth: 1,
+    borderBottomColor: "#e2e8f0",
   },
   headerRow: {
     backgroundColor: "#1E3A8A",
   },
- headerCell: {
-  fontWeight: "700",
-  color: "white",
-  textAlign: "center",
-  borderWidth: 1,
-  borderColor: "#ddd",
-  padding: 8,
-  minWidth: 120, // match row cells
-},
-  removeCell: {
-    backgroundColor: "#fee2e2",
+  cell: {
+    padding: 12,
+    justifyContent: 'center',
+    minHeight: 60,
   },
-  removeText: {
-    color: "#b91c1c",
-    fontSize: 16,
+  headerCell: {
+    paddingVertical: 15,
+  },
+  headerCellText: {
+    color: "white",
     fontWeight: "700",
+    textAlign: 'center',
+  },
+  dataText: {
+    textAlign: 'center',
+    color: "#334155",
+    fontSize: 14,
+  },
+  removeButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  placeholderContainer: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    padding: 40,
+  },
+  placeholderText: {
+    marginTop: 20,
+    fontSize: 16,
+    color: "#64748b",
     textAlign: "center",
+    lineHeight: 24,
   },
 });

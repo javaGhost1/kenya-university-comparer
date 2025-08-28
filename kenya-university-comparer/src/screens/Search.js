@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useRouter } from "expo-router";
-
+import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons, MaterialIcons, Feather } from "@expo/vector-icons";
 import { View, Text, ScrollView, TextInput, Image, TouchableOpacity, StyleSheet, Platform } from "react-native";
 import { db } from "../config/firebaseConfig";
@@ -155,6 +155,7 @@ const styles = StyleSheet.create({
    header: {
     backgroundColor: "#1E3A8A",
     minHeight: 280,
+     paddingVertical: 35,
     padding: 20,
     borderBottomLeftRadius: 20,
     borderBottomRightRadius: 20,
